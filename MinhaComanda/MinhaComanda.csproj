@@ -60,7 +60,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\MinhaComanda.Domain\MinhaComanda.Domain.csproj" />
+		<ProjectReference Include="..\MinhaComanda.Application\MinhaComanda.Application.csproj" />
 		<PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="11.0.0" />
 	</ItemGroup>

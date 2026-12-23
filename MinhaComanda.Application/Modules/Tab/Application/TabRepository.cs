@@ -1,0 +1,91 @@
+using MinhaComanda.Modules.Tab.Domain;
+
+namespace MinhaComanda.Modules.Tab.Application;
+
+public interface ITabRepository
+{
+    Task<IReadOnlyCollection<TabSnapshot>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task SaveAsync(TabSnapshot tab, CancellationToken cancellationToken = default);
+}
+
+public sealed record DashboardSummary(
+    int TabCount,
+    int OpenTabCount,
+    decimal TotalSpent,
+    decimal AveragePerTab,
+    IReadOnlyCollection<EstablishmentSpending> Establishments,
+    IReadOnlyCollection<PersonSpending> People);
+
+public sealed record EstablishmentSpending(string Name, int Visits, decimal Total, decimal Average);
+public sealed record PersonSpending(string Name, int TabCount, decimal Total);
+
+public sealed class TabService(ITabRepository repository)
+{
+    public Task<IReadOnlyCollection<TabSnapshot>> GetAllAsync(CancellationToken cancellationToken = default) => repository.GetAllAsync(cancellationToken);
+
+    public async Task<TabSnapshot> CreateAsync(string establishment, IEnumerable<string> participantNames, DateTimeOffset arrivedAt, CancellationToken cancellationToken = default)
+    {
+        var names = participantNames.Select(name => name.Trim()).Where(name => name.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        if (names.Length == 0) throw new ArgumentException("Adicione ao menos uma pessoa à comanda.");
+        var participants = names.Select(name => new ParticipantSnapshot(Guid.NewGuid(), name)).ToArray();
+        var tab = new TabSnapshot(Guid.NewGuid(), establishment.Trim(), arrivedAt, null, participants, []);
+        await repository.SaveAsync(tab, cancellationToken);
+        return tab;
+    }
+
+    public async Task AddItemAsync(Guid id, string description, decimal unitPrice, int quantity, IReadOnlyCollection<Guid> participantIds, CancellationToken cancellationToken = default)
+    {
+        var tab = (await repository.GetAllAsync(cancellationToken)).SingleOrDefault(tab => tab.Id == id)
+            ?? throw new InvalidOperationException("Comanda não encontrada.");
+        if (tab.IsClosed) throw new InvalidOperationException("Não é possível alterar uma comanda encerrada.");
+        if (participantIds.Any(participantId => tab.Participants.All(person => person.Id != participantId)))
+            throw new ArgumentException("Selecione somente pessoas cadastradas nesta comanda.", nameof(participantIds));
+        var result = OrderItem.Create(description, unitPrice, quantity, participantIds);
+        if (!result.IsSuccess) throw new ArgumentException(string.Join(" ", result.Errors.Select(error => error.Message)));
+        await repository.SaveAsync(tab with
+        {
+            Items = tab.Items.Append(new OrderItemSnapshot(result.Value!.Description, result.Value.UnitPrice,
+                result.Value.Quantity, result.Value.ParticipantIds)).ToArray()
+        }, cancellationToken);
+    }
+
+    public async Task CloseAsync(Guid id, DateTimeOffset closedAt, CancellationToken cancellationToken = default)
+    {
+        var tab = (await repository.GetAllAsync(cancellationToken)).SingleOrDefault(tab => tab.Id == id)
+            ?? throw new InvalidOperationException("Comanda não encontrada.");
+        if (tab.IsClosed) throw new InvalidOperationException("Esta comanda já está encerrada.");
+        if (closedAt < tab.ArrivedAt) throw new ArgumentOutOfRangeException(nameof(closedAt), "O encerramento não pode ser anterior à chegada.");
+        await repository.SaveAsync(tab with { ClosedAt = closedAt }, cancellationToken);
+    }
+
+    public async Task<DashboardSummary> GetDashboardAsync(CancellationToken cancellationToken = default)
+    {
+        var tabs = await repository.GetAllAsync(cancellationToken);
+        var establishments = tabs.GroupBy(tab => tab.EstablishmentName, StringComparer.CurrentCultureIgnoreCase)
+            .Select(group => new EstablishmentSpending(group.Key, group.Count(), group.Sum(tab => tab.Total), group.Sum(tab => tab.Total) / group.Count()))
+            .OrderByDescending(item => item.Total).ToArray();
+
+        var people = tabs.SelectMany(tab => tab.Participants.Select(person => new
+            {
+                person.Name,
+                tab.Id,
+                Amount = tab.Items.Where(item => item.ParticipantIds.Contains(person.Id))
+                    .Sum(item =>
+                    {
+                        var totalCents = decimal.ToInt64(decimal.Round(item.UnitPrice * item.Quantity * 100m, 0, MidpointRounding.AwayFromZero));
+                        var participantIds = item.ParticipantIds.Order().ToArray();
+                        var baseCents = totalCents / participantIds.Length;
+                        var remainder = totalCents % participantIds.Length;
+                        var index = Array.IndexOf(participantIds, person.Id);
+                        return (baseCents + (index < remainder ? 1 : 0)) / 100m;
+                    })
+            }))
+            .GroupBy(person => person.Name, StringComparer.CurrentCultureIgnoreCase)
+            .Select(group => new PersonSpending(group.Key, group.Select(person => person.Id).Distinct().Count(), group.Sum(person => person.Amount)))
+            .OrderByDescending(person => person.Total).ToArray();
+
+        var total = tabs.Sum(tab => tab.Total);
+        return new DashboardSummary(tabs.Count, tabs.Count(tab => !tab.IsClosed), total,
+            tabs.Count == 0 ? 0 : total / tabs.Count, establishments, people);
+    }
+}

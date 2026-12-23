@@ -1,145 +1,187 @@
 using System.Globalization;
+using MinhaComanda.Modules.Tab.Application;
 using MinhaComanda.Modules.Tab.Domain;
 
 namespace MinhaComanda;
 
 public partial class MainPage : ContentPage
 {
-    private readonly List<Person> _people = [];
-    private readonly List<LineItem> _items = [];
+    private readonly TabService _tabs;
     private AppTheme _selectedTheme = AppTheme.Unspecified;
 
-    public MainPage()
+    public MainPage(TabService tabs)
     {
         InitializeComponent();
-        Render();
-    }
-
-    private async void OnAddPersonClicked(object? sender, EventArgs e)
-    {
-        var name = await DisplayPromptAsync("Adicionar pessoa", "Nome da pessoa", "Adicionar", "Cancelar", "Ex.: Ana");
-        if (string.IsNullOrWhiteSpace(name)) return;
-        _people.Add(new Person(Guid.NewGuid(), name.Trim()));
-        Render();
-    }
-
-    private async void OnAddItemClicked(object? sender, EventArgs e)
-    {
-        if (_people.Count == 0)
+        _tabs = tabs;
+        ThemeButton.Text = Preferences.Default.Get("user-app-theme", "Auto");
+        _selectedTheme = ThemeButton.Text switch
         {
-            await DisplayAlertAsync("Adicione pessoas", "Cadastre pelo menos uma pessoa antes de lançar um item.", "Entendi");
-            return;
-        }
+            "Escuro" => AppTheme.Dark,
+            "Claro" => AppTheme.Light,
+            _ => AppTheme.Unspecified
+        };
+        Application.Current!.UserAppTheme = _selectedTheme;
+        Loaded += async (_, _) => await RefreshAsync();
+    }
 
-        var description = await DisplayPromptAsync("Novo item", "O que foi lançado?", "Continuar", "Cancelar", "Ex.: Cerveja");
+    private async Task RefreshAsync()
+    {
+        var allTabs = await _tabs.GetAllAsync();
+        var dashboard = await _tabs.GetDashboardAsync();
+        TotalSpentLabel.Text = FormatCurrency(dashboard.TotalSpent);
+        TabCountLabel.Text = dashboard.TabCount.ToString(CultureInfo.GetCultureInfo("pt-BR"));
+        OpenCountLabel.Text = $"{dashboard.OpenTabCount} abertas";
+        AverageLabel.Text = FormatCurrency(dashboard.AveragePerTab);
+        EmptyLabel.IsVisible = allTabs.Count == 0;
+
+        EstablishmentsList.Children.Clear();
+        foreach (var establishment in dashboard.Establishments)
+            EstablishmentsList.Children.Add(CreateSummaryCard(establishment.Name,
+                $"{establishment.Visits} visita{(establishment.Visits == 1 ? "" : "s")} · média {FormatCurrency(establishment.Average)}",
+                FormatCurrency(establishment.Total)));
+
+        PeopleSummaryList.Children.Clear();
+        foreach (var person in dashboard.People)
+            PeopleSummaryList.Children.Add(CreateSummaryCard(person.Name,
+                $"Participou de {person.TabCount} comanda{(person.TabCount == 1 ? "" : "s")}", FormatCurrency(person.Total)));
+
+        TabsList.Children.Clear();
+        foreach (var tab in allTabs.OrderByDescending(tab => tab.ArrivedAt))
+            TabsList.Children.Add(CreateTabCard(tab));
+    }
+
+    private async void OnCreateTabClicked(object? sender, EventArgs e)
+    {
+        var establishment = await DisplayPromptAsync("Nova comanda", "Nome do estabelecimento", "Continuar", "Cancelar", "Ex.: Lanchonete Central");
+        if (string.IsNullOrWhiteSpace(establishment)) return;
+        var peopleText = await DisplayPromptAsync("Pessoas na mesa", "Informe os nomes separados por vírgula", "Criar", "Cancelar", "Ex.: Ana, Bruno, Caio");
+        if (string.IsNullOrWhiteSpace(peopleText)) return;
+
+        try
+        {
+            await _tabs.CreateAsync(establishment, peopleText.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries), DateTimeOffset.Now);
+            await RefreshAsync();
+        }
+        catch (ArgumentException exception)
+        {
+            await DisplayAlertAsync("Não foi possível criar", exception.Message, "Entendi");
+        }
+    }
+
+    private async Task OpenTabAsync(TabSnapshot tab)
+    {
+        var status = tab.IsClosed ? $"Encerrada às {tab.ClosedAt!.Value.ToLocalTime():HH:mm}" : "Em andamento";
+        var actions = tab.IsClosed ? new[] { "Ver detalhes" } : new[] { "Adicionar item", "Fechar conta" };
+        var action = await DisplayActionSheetAsync($"{tab.EstablishmentName} · {status}", "Voltar", null, actions);
+
+        if (!tab.IsClosed && action == "Adicionar item") await AddItemAsync(tab);
+        else if (!tab.IsClosed && action == "Fechar conta") await CloseTabAsync(tab);
+        else if (action == "Ver detalhes") await ShowDetailsAsync(tab);
+    }
+
+    private async Task AddItemAsync(TabSnapshot tab)
+    {
+        var description = await DisplayPromptAsync("Novo item", "Descrição do lançamento", "Continuar", "Cancelar", "Ex.: Cerveja");
         if (string.IsNullOrWhiteSpace(description)) return;
-        var priceText = await DisplayPromptAsync("Preço unitário", "Informe o valor de uma unidade.", "Continuar", "Cancelar", "0,00", keyboard: Keyboard.Numeric);
+        var priceText = await DisplayPromptAsync("Preço unitário", "Valor de uma unidade", "Continuar", "Cancelar", "0,00", keyboard: Keyboard.Numeric);
         if (!TryParseMoney(priceText, out var price) || price < 0)
         {
             await DisplayAlertAsync("Valor inválido", "Informe um preço igual ou maior que zero.", "Entendi");
             return;
         }
-
-        var quantityText = await DisplayPromptAsync("Quantidade", "Quantas unidades foram lançadas?", "Continuar", "Cancelar", "1", keyboard: Keyboard.Numeric);
+        var quantityText = await DisplayPromptAsync("Quantidade", "Unidades lançadas", "Adicionar", "Cancelar", "1", keyboard: Keyboard.Numeric);
         if (!int.TryParse(quantityText, out var quantity) || quantity <= 0)
         {
-            await DisplayAlertAsync("Quantidade inválida", "Informe uma quantidade maior que zero.", "Entendi");
+            await DisplayAlertAsync("Quantidade inválida", "Informe um número maior que zero.", "Entendi");
             return;
         }
 
-        var selectedPeople = await SelectParticipantsAsync();
-        if (selectedPeople is null || selectedPeople.Count == 0) return;
-        var result = OrderItem.Create(description, price, quantity, selectedPeople.Select(person => person.Id));
-        if (!result.IsSuccess) return;
-        _items.Add(new LineItem(result.Value!, selectedPeople));
-        Render();
+        var participantIds = new List<Guid>();
+        foreach (var person in tab.Participants)
+            if (await DisplayAlertAsync("Quem consumiu?", $"{person.Name} participa deste item?", "Sim", "Não"))
+                participantIds.Add(person.Id);
+        if (participantIds.Count == 0) return;
+
+        await _tabs.AddItemAsync(tab.Id, description, price, quantity, participantIds);
+        await RefreshAsync();
     }
 
-    private async Task<List<Person>?> SelectParticipantsAsync()
+    private async Task CloseTabAsync(TabSnapshot tab)
     {
-        var selected = new List<Person>();
-        foreach (var person in _people)
-        {
-            var answer = await DisplayAlertAsync("Quem consumiu?", $"{person.Name} participa deste item?", "Sim", "Não");
-            if (answer) selected.Add(person);
-        }
-        if (selected.Count == 0)
-            await DisplayAlertAsync("Selecione participantes", "O item precisa ser dividido entre pelo menos uma pessoa.", "Entendi");
-        return selected;
+        var confirm = await DisplayAlertAsync("Fechar conta", $"Total lançado: {FormatCurrency(tab.Total)}. Encerrar esta comanda agora?", "Fechar", "Continuar aberta");
+        if (!confirm) return;
+        await _tabs.CloseAsync(tab.Id, DateTimeOffset.Now);
+        await RefreshAsync();
     }
+
+    private async Task ShowDetailsAsync(TabSnapshot tab)
+    {
+        var lines = tab.Items.Select(item => $"• {item.Quantity} × {item.Description}: {FormatCurrency(item.UnitPrice * item.Quantity)}").ToList();
+        lines.Insert(0, $"Chegada: {tab.ArrivedAt.ToLocalTime():dd/MM/yyyy HH:mm}");
+        if (tab.ClosedAt.HasValue) lines.Insert(1, $"Fechamento: {tab.ClosedAt.Value.ToLocalTime():dd/MM/yyyy HH:mm}");
+        lines.Add($"Total: {FormatCurrency(tab.Total)}");
+        await DisplayAlertAsync(tab.EstablishmentName, string.Join(Environment.NewLine, lines), "Fechar");
+    }
+
+    private View CreateTabCard(TabSnapshot tab)
+    {
+        var status = tab.IsClosed ? "Encerrada" : "Aberta";
+        var grid = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
+        grid.Add(new VerticalStackLayout
+        {
+            Spacing = 3,
+            Children =
+            {
+                new Label { Text = tab.EstablishmentName, FontSize = 15, FontAttributes = FontAttributes.Bold, TextColor = ForegroundColor },
+                new Label { Text = $"{tab.ArrivedAt.ToLocalTime():dd/MM/yyyy HH:mm} · {tab.Participants.Count} pessoas · {status}", FontSize = 11, TextColor = Color.FromArgb("#858C87") }
+            }
+        }, 0, 0);
+        grid.Add(new Label { Text = FormatCurrency(tab.Total), FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = AccentColor, VerticalOptions = LayoutOptions.Center }, 1, 0);
+        var card = new Border
+        {
+            Padding = new Thickness(14, 12), StrokeThickness = 0,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 13 },
+            BackgroundColor = CardColor, Content = grid
+        };
+        var tap = new TapGestureRecognizer();
+        tap.Tapped += async (_, _) => await OpenTabAsync(tab);
+        card.GestureRecognizers.Add(tap);
+        return card;
+    }
+
+    private Border CreateSummaryCard(string title, string subtitle, string value)
+    {
+        var grid = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
+        grid.Add(new VerticalStackLayout
+        {
+            Spacing = 3,
+            Children =
+            {
+                new Label { Text = title, FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = ForegroundColor },
+                new Label { Text = subtitle, FontSize = 11, TextColor = Color.FromArgb("#858C87") }
+            }
+        }, 0, 0);
+        grid.Add(new Label { Text = value, FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = AccentColor, VerticalOptions = LayoutOptions.Center }, 1, 0);
+        return new Border
+        {
+            Padding = new Thickness(14, 11), StrokeThickness = 0,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 13 },
+            BackgroundColor = CardColor, Content = grid
+        };
+    }
+
+    private Color ForegroundColor => Application.Current!.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#F1F3F1") : Color.FromArgb("#202522");
+    private Color CardColor => Application.Current!.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#191E1A") : Colors.White;
+    private static Color AccentColor => Color.FromArgb("#5E8B68");
 
     private void OnThemeClicked(object? sender, EventArgs e)
     {
-        _selectedTheme = _selectedTheme switch
-        {
-            AppTheme.Unspecified => AppTheme.Dark,
-            AppTheme.Dark => AppTheme.Light,
-            _ => AppTheme.Unspecified
-        };
+        _selectedTheme = _selectedTheme switch { AppTheme.Unspecified => AppTheme.Dark, AppTheme.Dark => AppTheme.Light, _ => AppTheme.Unspecified };
         Application.Current!.UserAppTheme = _selectedTheme;
-        ((Button)sender!).Text = _selectedTheme switch { AppTheme.Dark => "Escuro", AppTheme.Light => "Claro", _ => "Auto" };
-    }
-
-    private void Render()
-    {
-        PeopleList.Children.Clear();
-        foreach (var person in _people)
-            PeopleList.Children.Add(new Border
-            {
-                Padding = new Thickness(13, 8), StrokeThickness = 0,
-                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 16 },
-                BackgroundColor = Color.FromArgb("#EAF3EC"),
-                Content = new Label { Text = person.Name, FontSize = 13, TextColor = Color.FromArgb("#426B4B"), VerticalOptions = LayoutOptions.Center }
-            });
-
-        ItemsList.Children.Clear();
-        foreach (var line in _items)
-        {
-            var participants = string.Join(", ", line.People.Select(person => person.Name));
-            var dark = Application.Current!.RequestedTheme == AppTheme.Dark;
-            var grid = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
-            grid.Add(new VerticalStackLayout
-            {
-                Spacing = 3,
-                Children =
-                {
-                    new Label { Text = $"{line.Item.Quantity} × {line.Item.Description}", FontAttributes = FontAttributes.Bold, FontSize = 15, TextColor = dark ? Color.FromArgb("#F1F3F1") : Color.FromArgb("#202522") },
-                    new Label { Text = $"Dividido por {participants}", FontSize = 12, TextColor = Color.FromArgb("#858C87"), LineBreakMode = LineBreakMode.TailTruncation }
-                }
-            }, 0, 0);
-            grid.Add(new Label { Text = FormatCurrency(line.Item.Total), FontAttributes = FontAttributes.Bold, FontSize = 15, TextColor = Color.FromArgb("#5E8B68"), VerticalOptions = LayoutOptions.Center }, 1, 0);
-            ItemsList.Children.Add(new Border
-            {
-                Padding = new Thickness(15, 13), StrokeThickness = 0,
-                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 15 },
-                BackgroundColor = dark ? Color.FromArgb("#191C1F") : Colors.White, Content = grid
-            });
-        }
-
-        TotalLabel.Text = FormatCurrency(_items.Sum(line => line.Item.Total));
-        PeopleCountLabel.Text = $"{_people.Count} pessoa{(_people.Count == 1 ? "" : "s")}";
-        EmptyLabel.IsVisible = _items.Count == 0;
-        SummarySection.IsVisible = _items.Count > 0;
-        RenderSummary();
-    }
-
-    private void RenderSummary()
-    {
-        SummaryList.Children.Clear();
-        var dark = Application.Current!.RequestedTheme == AppTheme.Dark;
-        foreach (var person in _people)
-        {
-            var amount = _items.Sum(line => ParticipantShare.Split(line.Item).GetValueOrDefault(person.Id));
-            var grid = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
-            grid.Add(new Label { Text = person.Name, FontSize = 14, TextColor = dark ? Color.FromArgb("#F1F3F1") : Color.FromArgb("#202522"), VerticalOptions = LayoutOptions.Center }, 0, 0);
-            grid.Add(new Label { Text = FormatCurrency(amount), FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#5E8B68"), VerticalOptions = LayoutOptions.Center }, 1, 0);
-            SummaryList.Children.Add(new Border
-            {
-                Padding = new Thickness(14, 11), StrokeThickness = 0,
-                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
-                BackgroundColor = dark ? Color.FromArgb("#191C1F") : Colors.White, Content = grid
-            });
-        }
+        var label = _selectedTheme switch { AppTheme.Dark => "Escuro", AppTheme.Light => "Claro", _ => "Auto" };
+        ThemeButton.Text = label;
+        Preferences.Default.Set("user-app-theme", label);
+        _ = RefreshAsync();
     }
 
     private static bool TryParseMoney(string? value, out decimal amount) =>
@@ -147,7 +189,4 @@ public partial class MainPage : ContentPage
         decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out amount);
 
     private static string FormatCurrency(decimal amount) => amount.ToString("C", CultureInfo.GetCultureInfo("pt-BR"));
-    private sealed record Person(Guid Id, string Name);
-    private sealed record LineItem(OrderItem Item, IReadOnlyCollection<Person> People);
 }
-

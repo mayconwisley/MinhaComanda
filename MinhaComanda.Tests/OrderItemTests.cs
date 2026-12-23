@@ -1,4 +1,5 @@
 using MinhaComanda.Modules.Tab.Domain;
+using Xunit;
 
 namespace MinhaComanda.Tests;
 

@@ -2,18 +2,20 @@
 
 ## Objetivo do produto
 
-Aplicativo multiplataforma para registrar uma comanda de mesa e calcular quanto cada pessoa deve pagar. Cada item tem descrição, preço unitário, quantidade e participantes que consumiram aquele item. A divisão é feita somente entre os participantes selecionados para o item. Exemplo: cerveja dividida por quatro pessoas e petiscos divididos por seis.
+Aplicativo multiplataforma e offline para registrar comandas por estabelecimento, horário de chegada e encerramento, pessoas e itens, calculando quanto cada pessoa deve pagar. Cada item tem descrição, preço unitário, quantidade e participantes que consumiram aquele item. A divisão é feita somente entre os participantes selecionados para o item. O dashboard resume gastos totais, comandas, médias, estabelecimentos e gastos por pessoa.
 
 ## Stack e arquitetura
 
 - Cliente multiplataforma: .NET MAUI, C# moderno, nullable habilitado e implicit usings.
 - Monólito modular: um único processo/aplicativo, módulos separados por capacidade de negócio e sem comunicação direta entre detalhes de infraestrutura de módulos.
-- Organizar por feature/módulo, mantendo responsabilidades de Domain, Application, Infrastructure e Presentation claramente separadas. Não criar projetos/camadas vazios sem uma necessidade concreta; começar com projetos separados quando isso reforçar limites de dependência e testabilidade.
+- Organizar por feature/módulo, mantendo responsabilidades de Domain, Application, Infrastructure e Presentation claramente separadas. Domínio e Application devem ser projetos .NET independentes de MAUI.
 - Domain não depende de MAUI, banco, rede ou bibliotecas de apresentação. Application depende do domínio e define contratos; Infrastructure implementa persistência e integrações; Presentation contém páginas, ViewModels e composição MAUI.
 - Usar injeção de dependência e abstrações apenas nas fronteiras que precisam ser substituídas ou testadas.
 - CQRS: comandos alteram estado; consultas retornam dados. Separar handlers/contratos quando houver um caso de uso, sem adotar mediator ou pipeline genérico sem benefício demonstrável.
 - Resultado de operações esperado deve ser explícito (sucesso/falha e erros de validação/domínio). Não usar exceções para fluxo normal.
 - Valores monetários devem usar `decimal`; validar preço não negativo, quantidade positiva e ao menos um participante por item. Definir e testar regra de arredondamento e distribuição de centavos, garantindo que a soma das parcelas seja igual ao total do item.
+- O aplicativo não requer internet. Persistir dados no dispositivo; não adicionar backend, sincronização ou telemetria sem requisito explícito.
+- Uma comanda registra estabelecimento, chegada, participantes, itens e encerramento opcional. Uma comanda encerrada é imutável.
 - Preservar a semântica de participantes por item; não dividir o total igualmente entre a mesa toda.
 
 ## Erros e Problem Details

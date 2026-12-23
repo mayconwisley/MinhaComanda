@@ -1,4 +1,6 @@
 using Microsoft.Extensions.Logging;
+using MinhaComanda.Modules.Tab.Application;
+using MinhaComanda.Modules.Tab.Infrastructure;
 
 namespace MinhaComanda
 {
@@ -14,6 +16,9 @@ namespace MinhaComanda
 					fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
 					fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
 				});
+			builder.Services.AddSingleton<ITabRepository, JsonTabRepository>();
+			builder.Services.AddSingleton<TabService>();
+			builder.Services.AddSingleton<MainPage>();
 
 #if DEBUG
 			builder.Logging.AddDebug();
