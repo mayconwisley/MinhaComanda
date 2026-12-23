@@ -1,0 +1,10 @@
+# Saídas de build e arquivos locais do Visual Studio em qualquer projeto
+**/bin/
+**/obj/
+**/.vs/
+*.user
+*.suo
+
+# Arquivos gerados pelo sistema operacional
+.DS_Store
+Thumbs.db

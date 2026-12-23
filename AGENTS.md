@@ -1,0 +1,47 @@
+# Minha Comanda — instruções para agentes
+
+## Objetivo do produto
+
+Aplicativo multiplataforma para registrar uma comanda de mesa e calcular quanto cada pessoa deve pagar. Cada item tem descrição, preço unitário, quantidade e participantes que consumiram aquele item. A divisão é feita somente entre os participantes selecionados para o item. Exemplo: cerveja dividida por quatro pessoas e petiscos divididos por seis.
+
+## Stack e arquitetura
+
+- Cliente multiplataforma: .NET MAUI, C# moderno, nullable habilitado e implicit usings.
+- Monólito modular: um único processo/aplicativo, módulos separados por capacidade de negócio e sem comunicação direta entre detalhes de infraestrutura de módulos.
+- Organizar por feature/módulo, mantendo responsabilidades de Domain, Application, Infrastructure e Presentation claramente separadas. Não criar projetos/camadas vazios sem uma necessidade concreta; começar com projetos separados quando isso reforçar limites de dependência e testabilidade.
+- Domain não depende de MAUI, banco, rede ou bibliotecas de apresentação. Application depende do domínio e define contratos; Infrastructure implementa persistência e integrações; Presentation contém páginas, ViewModels e composição MAUI.
+- Usar injeção de dependência e abstrações apenas nas fronteiras que precisam ser substituídas ou testadas.
+- CQRS: comandos alteram estado; consultas retornam dados. Separar handlers/contratos quando houver um caso de uso, sem adotar mediator ou pipeline genérico sem benefício demonstrável.
+- Resultado de operações esperado deve ser explícito (sucesso/falha e erros de validação/domínio). Não usar exceções para fluxo normal.
+- Valores monetários devem usar `decimal`; validar preço não negativo, quantidade positiva e ao menos um participante por item. Definir e testar regra de arredondamento e distribuição de centavos, garantindo que a soma das parcelas seja igual ao total do item.
+- Preservar a semântica de participantes por item; não dividir o total igualmente entre a mesa toda.
+
+## Erros e Problem Details
+
+- Para falhas locais, retornar erros tipados da aplicação (código estável, mensagem e, quando aplicável, campo) por meio do Result Pattern.
+- `ProblemDetails`/RFC 9457 pertence à fronteira HTTP de uma API. Se uma API for adicionada, mapear erros de aplicação para `application/problem+json` com status HTTP apropriado; não adicionar ASP.NET Core ao cliente MAUI apenas para simular esse padrão.
+
+## Qualidade e testes
+
+- Escrever código legível, coeso, com nomes expressivos e métodos pequenos. Aplicar SOLID e Clean Code pragmaticamente; evitar abstrações prematuras, duplicação e dependências desnecessárias.
+- Testar regras de domínio e cálculo de divisão com testes unitários determinísticos, incluindo limites, arredondamento e participantes diferentes por item.
+- Testar handlers/casos de uso sem UI nem infraestrutura real; usar testes de integração para persistência quando ela existir.
+- Preferir testes focados e rápidos. Não tornar lógica de domínio dependente de relógio, rede ou estado global.
+- Compilar os alvos disponíveis após mudanças relevantes e relatar limitações de ambiente/plataforma.
+
+## Diretrizes de implementação
+
+- Antes de introduzir persistência, definir casos de uso e contratos; escolher armazenamento local adequado ao produto e manter migrações/versionamento quando necessários.
+- ViewModels orquestram estado de tela e comandos/consultas; não conter regra de cálculo financeira.
+- Não colocar lógica de negócio em code-behind, XAML, controles MAUI ou infraestrutura.
+- Não adicionar autenticação, sincronização, backend, pagamentos ou compartilhamento até existir requisito explícito.
+- Manter a experiência em português do Brasil e formatar moeda conforme cultura pt-BR na apresentação, sem armazenar valores como texto formatado.
+- Cada mudança deve incluir implementação coerente, documentação pertinente e testes proporcionais ao risco.
+
+## Critérios funcionais centrais
+
+1. Uma comanda pode conter várias pessoas e vários itens.
+2. Cada item registra descrição, preço unitário, quantidade e conjunto de pessoas participantes.
+3. Total do item = preço unitário × quantidade.
+4. A parcela de cada participante considera apenas itens nos quais participa.
+5. A distribuição de centavos deve ser determinística e preservar o total exato.

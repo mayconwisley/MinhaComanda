@@ -1,0 +1,55 @@
+<ContentPage x:Class="MinhaComanda.MainPage"
+             xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             Title="Minha Comanda"
+             BackgroundColor="{AppThemeBinding Light=#F5F6F8, Dark=#111315}">
+    <Grid RowDefinitions="Auto,*">
+        <Grid Padding="22,18" ColumnDefinitions="*,Auto" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#191C1F}">
+            <VerticalStackLayout Spacing="2">
+                <Label Text="MINHA COMANDA" FontSize="12" CharacterSpacing="2" FontAttributes="Bold" TextColor="#5E8B68" />
+                <Label Text="Conferência da mesa" FontSize="22" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#202522, Dark=#F1F3F1}" />
+            </VerticalStackLayout>
+            <Button Grid.Column="1" Text="Auto" Clicked="OnThemeClicked" BackgroundColor="{AppThemeBinding Light=#EDF3EE, Dark=#29342C}" TextColor="#5E8B68" CornerRadius="18" Padding="14,8" VerticalOptions="Center" />
+        </Grid>
+
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="20,22,20,32" Spacing="20">
+                <Border Padding="18" StrokeThickness="0" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#191C1F}" StrokeShape="RoundRectangle 18">
+                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12">
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="TOTAL CONFERIDO" FontSize="11" CharacterSpacing="1.4" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#858C87, Dark=#929A95}" />
+                            <Label x:Name="TotalLabel" Text="R$ 0,00" FontSize="30" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#202522, Dark=#F1F3F1}" />
+                        </VerticalStackLayout>
+                        <Border Grid.Column="1" Padding="12,7" BackgroundColor="{AppThemeBinding Light=#EAF3EC, Dark=#24352A}" StrokeThickness="0" StrokeShape="RoundRectangle 12" VerticalOptions="Center">
+                            <Label x:Name="PeopleCountLabel" Text="0 pessoas" FontSize="12" FontAttributes="Bold" TextColor="#5E8B68" />
+                        </Border>
+                        <Label Grid.Row="1" Grid.ColumnSpan="2" Text="Soma dos lançamentos informados" FontSize="13" TextColor="{AppThemeBinding Light=#858C87, Dark=#929A95}" />
+                    </Grid>
+                </Border>
+
+                <VerticalStackLayout Spacing="12">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label Text="Pessoas na mesa" FontSize="18" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#202522, Dark=#F1F3F1}" VerticalOptions="Center" />
+                        <Button Grid.Column="1" Text="+ Adicionar" Clicked="OnAddPersonClicked" Padding="14,9" FontSize="13" CornerRadius="12" />
+                    </Grid>
+                    <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never" HeightRequest="48">
+                        <HorizontalStackLayout x:Name="PeopleList" Spacing="8" />
+                    </ScrollView>
+                </VerticalStackLayout>
+
+                <Grid ColumnDefinitions="*,Auto">
+                    <Label Text="Itens lançados" FontSize="18" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#202522, Dark=#F1F3F1}" VerticalOptions="Center" />
+                    <Button Grid.Column="1" Text="+ Novo item" Clicked="OnAddItemClicked" Padding="14,9" FontSize="13" CornerRadius="12" />
+                </Grid>
+
+                <VerticalStackLayout x:Name="ItemsList" Spacing="10" />
+
+                <VerticalStackLayout x:Name="SummarySection" Spacing="10" IsVisible="False">
+                    <Label Text="Divisão por pessoa" FontSize="18" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#202522, Dark=#F1F3F1}" />
+                    <VerticalStackLayout x:Name="SummaryList" Spacing="8" />
+                </VerticalStackLayout>
+                <Label x:Name="EmptyLabel" Text="Adicione pessoas e itens para conferir a conta." FontSize="14" HorizontalTextAlignment="Center" TextColor="{AppThemeBinding Light=#858C87, Dark=#929A95}" Margin="8,24" />
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>
