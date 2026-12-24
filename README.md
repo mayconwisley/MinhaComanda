@@ -25,6 +25,8 @@ Os dados não são enviados a um servidor nem sincronizados entre dispositivos. 
 
 O período dos indicadores pode ser escolhido em uma tela própria, com confirmação antes de atualizar o painel.
 
+Comandas encerradas exibem o resumo financeiro e permitem consultar a divisão de cada item por grupo de participantes.
+
 ## Tecnologias
 
 - **C#** com nullable reference types e implicit usings habilitados.

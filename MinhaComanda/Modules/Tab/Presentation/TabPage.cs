@@ -57,14 +57,16 @@ internal sealed class TabPage : ContentPage
         var content = new VerticalStackLayout { Padding = new Thickness(20, 24, 20, 36), Spacing = 18 };
         content.Children.Add(header);
         content.Children.Add(_actions);
-        var itemsHeading = new Label { Text = "ITENS DA COMANDA", FontSize = 18, FontAttributes = FontAttributes.Bold };
+        var itemsHeading = new Label { Text = "Itens da comanda", FontSize = 20, FontAttributes = FontAttributes.Bold, TextColor = ForegroundColor };
         SemanticProperties.SetHeadingLevel(itemsHeading, SemanticHeadingLevel.Level2);
         content.Children.Add(itemsHeading);
         content.Children.Add(_items);
-        var totals = new VerticalStackLayout { Spacing = 9, Padding = new Thickness(17), BackgroundColor = CardColor };
-        totals.Children.Add(_grossTotalLabel);
-        totals.Children.Add(_paidTotalLabel);
-        totals.Children.Add(_remainingTotalLabel);
+        var totals = new VerticalStackLayout { Spacing = 12, Padding = new Thickness(18), BackgroundColor = CardColor };
+        totals.Children.Add(new Label { Text = "Resumo financeiro", FontSize = 18, FontAttributes = FontAttributes.Bold, TextColor = ForegroundColor });
+        totals.Children.Add(AmountRow("Total da comanda", _grossTotalLabel));
+        totals.Children.Add(AmountRow("Valor quitado", _paidTotalLabel));
+        totals.Children.Add(new BoxView { HeightRequest = 1, Color = MutedColor, Opacity = 0.3 });
+        totals.Children.Add(AmountRow("Saldo restante", _remainingTotalLabel));
         var totalsCard = new Border { StrokeThickness = 0, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 18 }, Content = totals };
         content.Children.Add(totalsCard);
         content.Children.Add(new BoxView { HeightRequest = 1, Color = Color.FromArgb("#858C87"), Opacity = 0.3, Margin = new Thickness(0, 4) });
@@ -94,6 +96,21 @@ internal sealed class TabPage : ContentPage
 
         Content = new ScrollView { Content = content };
         RefreshItems();
+    }
+
+    private Grid AmountRow(string title, Label amount)
+    {
+        var row = new Grid
+        {
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
+            ColumnSpacing = 8
+        };
+        row.Add(new Label { Text = title, TextColor = MutedColor, VerticalTextAlignment = TextAlignment.Center }, 0, 0);
+        amount.TextColor = ForegroundColor;
+        amount.HorizontalTextAlignment = TextAlignment.End;
+        amount.VerticalTextAlignment = TextAlignment.Center;
+        row.Add(amount, 1, 0);
+        return row;
     }
 
     private async Task DeleteTabAsync(Button button)
@@ -161,9 +178,9 @@ internal sealed class TabPage : ContentPage
         var paidTotal = _tab.IsClosed ? _tab.Total : _tab.Participants.Sum(person => person.SettledAmount);
         var remainingTotal = _tab.IsClosed ? 0m : Math.Max(0m, _tab.Total - paidTotal);
         var culture = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
-        _grossTotalLabel.Text = $"Total geral: {_tab.Total.ToString("C", culture)}";
-        _paidTotalLabel.Text = $"Já pago: {paidTotal.ToString("C", culture)}";
-        _remainingTotalLabel.Text = $"Restante a pagar: {remainingTotal.ToString("C", culture)}";
+        _grossTotalLabel.Text = _tab.Total.ToString("C", culture);
+        _paidTotalLabel.Text = paidTotal.ToString("C", culture);
+        _remainingTotalLabel.Text = remainingTotal.ToString("C", culture);
         _items.Children.Clear();
         _people.Children.Clear();
         var participantTotals = TabCalculations.CalculateParticipantTotals(_tab);
@@ -226,14 +243,12 @@ internal sealed class TabPage : ContentPage
             var batches = group.ToArray();
             var item = batches[0];
             var totalQuantity = batches.Sum(batch => batch.Quantity);
-            var participantSummary = string.Join(" · ", batches
-                .GroupBy(batch => string.Join(",", batch.ParticipantIds.Order()))
-                .Select(batchGroup =>
-                {
-                    var participantCount = batchGroup.First().ParticipantIds.Count;
-                    var participantLabel = participantCount == 1 ? "pessoa" : "pessoas";
-                    return $"{batchGroup.Sum(batch => batch.Quantity)} un. para {participantCount} {participantLabel}";
-                }));
+            var participationGroups = ItemParticipationGroups.Create(batches);
+            var participantSummary = string.Join(" · ", participationGroups.Select(participation =>
+            {
+                var count = participation.ParticipantIds.Count;
+                return $"{participation.Quantity} un. para {count} {(count == 1 ? "pessoa" : "pessoas")}";
+            }));
 
             var itemContent = new VerticalStackLayout { Spacing = 12 };
             var itemHeader = new Grid
@@ -261,7 +276,9 @@ internal sealed class TabPage : ContentPage
             itemContent.Children.Add(itemHeader);
             itemContent.Children.Add(new Label
             {
-                Text = $"{item.UnitPrice.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))} por unidade · {participantSummary}",
+                Text = _tab.IsClosed
+                    ? $"Quantidade: {totalQuantity} · {item.UnitPrice.ToString("C", culture)} por unidade"
+                    : $"{item.UnitPrice.ToString("C", culture)} por unidade · {participantSummary}",
                 FontSize = 12,
                 LineBreakMode = LineBreakMode.WordWrap,
                 TextColor = MutedColor
@@ -322,7 +339,10 @@ internal sealed class TabPage : ContentPage
                 plus.Clicked += async (_, _) => await AddUnitForCurrentGroupAsync(item);
                 quantityControl.Children.Add(plus);
             }
-            itemContent.Children.Add(quantityControl);
+            if (_tab.IsClosed)
+                AddReadOnlyParticipation(itemContent, participationGroups);
+            else
+                itemContent.Children.Add(quantityControl);
 
             if (!_tab.IsClosed)
             {
@@ -364,6 +384,56 @@ internal sealed class TabPage : ContentPage
             };
             _items.Children.Add(card);
         }
+    }
+
+    private void AddReadOnlyParticipation(VerticalStackLayout content, IReadOnlyList<ItemParticipationGroup> groups)
+    {
+        var details = new VerticalStackLayout { Spacing = 8, IsVisible = false };
+        var names = _tab.Participants.ToDictionary(person => person.Id, person => person.Name);
+        foreach (var group in groups)
+        {
+            var participants = group.ParticipantIds.Select(id => names.GetValueOrDefault(id) ?? "Participante indisponível");
+            var detail = new VerticalStackLayout { Spacing = 3 };
+            detail.Children.Add(new Label
+            {
+                Text = $"{group.Quantity} {(group.Quantity == 1 ? "unidade" : "unidades")}",
+                FontAttributes = FontAttributes.Bold,
+                FontSize = 13,
+                TextColor = ForegroundColor
+            });
+            detail.Children.Add(new Label
+            {
+                Text = string.Join(", ", participants),
+                FontSize = 13,
+                TextColor = MutedColor,
+                LineBreakMode = LineBreakMode.WordWrap
+            });
+            details.Children.Add(new Border
+            {
+                Padding = 12,
+                StrokeThickness = 0,
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
+                BackgroundColor = SecondaryActionColor,
+                Content = detail
+            });
+        }
+
+        var toggle = new Button
+        {
+            Text = "Ver divisão",
+            BackgroundColor = Colors.Transparent,
+            TextColor = AccentColor,
+            Padding = new Thickness(0, 8),
+            HorizontalOptions = LayoutOptions.Start,
+            MinimumWidthRequest = 0
+        };
+        toggle.Clicked += (_, _) =>
+        {
+            details.IsVisible = !details.IsVisible;
+            toggle.Text = details.IsVisible ? "Ocultar divisão" : "Ver divisão";
+        };
+        content.Children.Add(toggle);
+        content.Children.Add(details);
     }
 
     private async Task RemoveLatestUnitAsync(IReadOnlyCollection<OrderItemSnapshot> batches)

@@ -72,6 +72,8 @@ A evolução é agrupada por dia ou, quando os registros abrangem mais de 31 dia
 
 Na tela de seleção de período, escolha um intervalo e toque em **Aplicar período**. Use **Cancelar** ou volte para manter o filtro atual.
 
+Em uma comanda encerrada, toque em **Ver divisão** no item para consultar as unidades e os participantes de cada grupo. Toque em **Ocultar divisão** para recolher os detalhes.
+
 ## Alterar o tema
 
 Na tela inicial, toque no controle de tema para alternar entre **Auto**, **Escuro** e **Claro**. A escolha fica salva nas preferências do aplicativo.
