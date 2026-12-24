@@ -31,6 +31,12 @@ public partial class ItemEntryPage : ContentPage
     }
 
     private void OnDescriptionCompleted(object? sender, EventArgs e) => PriceEntry.Focus();
+    private void OnPriceFocused(object? sender, FocusEventArgs e)
+    {
+        if (MoneyInputParser.IsZeroPlaceholder(PriceEntry.Text))
+            PriceEntry.Text = string.Empty;
+    }
+
     private void OnPriceCompleted(object? sender, EventArgs e) => QuantityEntry.Focus();
     private void OnQuantityCompleted(object? sender, EventArgs e) => QuantityEntry.Unfocus();
     private async void OnBackClicked(object? sender, EventArgs e) => await CloseAsync(null);

@@ -7,6 +7,18 @@ namespace MinhaComanda.Tests;
 public sealed class MoneyInputParserTests
 {
     [Theory]
+    [InlineData("0,00", true)]
+    [InlineData(" 0,00 ", true)]
+    [InlineData(null, false)]
+    [InlineData("", false)]
+    [InlineData("0,05", false)]
+    [InlineData("10,00", false)]
+    public void IsZeroPlaceholder_IdentifiesOnlyInitialPlaceholder(string? input, bool expected)
+    {
+        Assert.Equal(expected, MoneyInputParser.IsZeroPlaceholder(input));
+    }
+
+    [Theory]
     [InlineData("12", "12")]
     [InlineData("R$ 1.234,56", "1234.56")]
     [InlineData("1,234.56", "1234.56")]

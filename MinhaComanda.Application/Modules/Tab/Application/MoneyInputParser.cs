@@ -6,6 +6,9 @@ public static class MoneyInputParser
 {
     private static readonly CultureInfo InvariantCulture = CultureInfo.InvariantCulture;
 
+    public static bool IsZeroPlaceholder(string? input) =>
+        string.Equals(input?.Trim(), "0,00", StringComparison.Ordinal);
+
     public static bool TryParse(string? input, out decimal amount)
     {
         amount = 0;
