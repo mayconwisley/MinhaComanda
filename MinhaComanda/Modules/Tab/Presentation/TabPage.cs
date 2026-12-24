@@ -40,12 +40,12 @@ internal sealed class TabPage : ContentPage
         SemanticProperties.SetHeadingLevel(establishmentTitle, SemanticHeadingLevel.Level1);
         titleBlock.Children.Add(establishmentTitle);
         titleBlock.Children.Add(new Label { Text = $"{_tab.Participants.Count(person => person.IsActive)} pessoas ativas · {(_tab.IsClosed ? "Encerrada" : "Em andamento")}", FontSize = 13, TextColor = MutedColor });
-        var header = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 12 };
-        header.Add(titleBlock, 0, 0);
+        var header = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = 12 };
+        header.Add(titleBlock, 1, 0);
         var backButton = new Button { Text = "←", FontSize = 38, WidthRequest = 56, HeightRequest = 56, BackgroundColor = Colors.Transparent, TextColor = ForegroundColor, Padding = 0, VerticalOptions = LayoutOptions.Center };
         SemanticProperties.SetDescription(backButton, "Voltar ao painel");
         backButton.Clicked += async (_, _) => await Navigation.PopModalAsync();
-        header.Add(backButton, 1, 0);
+        header.Add(backButton, 0, 0);
 
         var actions = new HorizontalStackLayout { Spacing = 8 };
         if (!_tab.IsClosed)
