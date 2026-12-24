@@ -9,6 +9,11 @@
 .DS_Store
 Thumbs.db
 
+# Artefatos locais e chaves de assinatura
+artefatos/
+*.keystore
+*.jks
+
 # Resultados de testes e cobertura
 **/TestResults/
 **/coverage/
