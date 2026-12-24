@@ -107,7 +107,7 @@ public partial class MainPage : ContentPage
         var description = await DisplayPromptAsync("Novo item", "Descrição do lançamento", "Continuar", "Cancelar", "Ex.: Cerveja");
         if (string.IsNullOrWhiteSpace(description)) return;
         var priceText = await DisplayPromptAsync("Preço unitário", "Valor de uma unidade", "Continuar", "Cancelar", "0,00", keyboard: Keyboard.Numeric);
-        if (!TryParseMoney(priceText, out var price) || price < 0)
+        if (!MoneyInputParser.TryParse(priceText, out var price) || price < 0)
         {
             await DisplayAlertAsync("Valor inválido", "Informe um preço igual ou maior que zero.", "Entendi");
             return;
@@ -222,7 +222,7 @@ public partial class MainPage : ContentPage
         var value = await DisplayPromptAsync("Editar preço", $"Preço unitário de {item.Description}", "Salvar", "Cancelar",
             item.UnitPrice.ToString("0.00", CultureInfo.GetCultureInfo("pt-BR")), keyboard: Keyboard.Numeric);
         if (string.IsNullOrWhiteSpace(value)) return;
-        if (!TryParseMoney(value, out var price) || price < 0)
+        if (!MoneyInputParser.TryParse(value, out var price) || price < 0)
         {
             await DisplayAlertAsync("Preço inválido", "Informe um valor igual ou maior que zero.", "Entendi");
             return;
@@ -266,7 +266,7 @@ public partial class MainPage : ContentPage
 
         foreach (var person in tab.Participants.OrderBy(person => person.Name, StringComparer.CurrentCultureIgnoreCase))
         {
-            var consumed = TabService.CalculateParticipantTotal(tab, person.Id);
+            var consumed = TabCalculations.CalculateParticipantTotal(tab, person.Id);
             var remaining = tab.IsClosed ? 0m : Math.Max(0m, consumed - person.SettledAmount);
             content.Children.Add(new Label
             {
@@ -302,28 +302,7 @@ public partial class MainPage : ContentPage
         _ = RefreshAsync();
     }
 
-    private static bool TryParseMoney(string? input, out decimal amount)
-    {
-        amount = 0;
-        if (string.IsNullOrWhiteSpace(input)) return false;
+    private static string FormatCurrency(decimal amount) =>
+        amount.ToString("C", CultureInfo.GetCultureInfo("pt-BR"));
 
-        var value = input.Trim().Replace("R$", string.Empty, StringComparison.OrdinalIgnoreCase).Trim();
-        var commaIndex = value.LastIndexOf(',');
-        var dotIndex = value.LastIndexOf('.');
-        if (commaIndex >= 0 && dotIndex >= 0)
-        {
-            var decimalSeparator = commaIndex > dotIndex ? ',' : '.';
-            var groupSeparator = decimalSeparator == ',' ? '.' : ',';
-            value = value.Replace(groupSeparator.ToString(), string.Empty, StringComparison.Ordinal)
-                .Replace(decimalSeparator, '.');
-        }
-        else
-        {
-            value = value.Replace(',', '.');
-        }
-
-        return decimal.TryParse(value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out amount);
-    }
-
-    private static string FormatCurrency(decimal amount) => amount.ToString("C", CultureInfo.GetCultureInfo("pt-BR"));
 }

@@ -41,6 +41,9 @@ public sealed class TabServiceTests
         public Task<IReadOnlyCollection<TabSnapshot>> GetAllAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyCollection<TabSnapshot>>(_tabs.Values.ToArray());
 
+        public Task<TabSnapshot?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
+            Task.FromResult(_tabs.GetValueOrDefault(id));
+
         public Task SaveAsync(TabSnapshot tab, CancellationToken cancellationToken = default)
         {
             _tabs[tab.Id] = tab;

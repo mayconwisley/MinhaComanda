@@ -88,7 +88,7 @@ internal sealed class TabPage : ContentPage
         button.Clicked += async (_, _) =>
         {
             await action();
-            _tab = (await _service.GetAllAsync()).Single(item => item.Id == _tabId);
+            _tab = await GetTabAsync();
             RefreshItems();
             await _refreshDashboard();
         };
@@ -107,7 +107,7 @@ internal sealed class TabPage : ContentPage
         _people.Children.Clear();
         foreach (var person in _tab.Participants)
         {
-            var consumed = TabService.CalculateParticipantTotal(_tab, person.Id);
+            var consumed = TabCalculations.CalculateParticipantTotal(_tab, person.Id);
             var balance = _tab.IsClosed ? 0m : consumed - person.SettledAmount;
             var personContent = new Grid
             {
@@ -271,23 +271,26 @@ internal sealed class TabPage : ContentPage
 
     private async Task ReloadAsync()
     {
-        _tab = (await _service.GetAllAsync()).Single(item => item.Id == _tabId);
+        _tab = await GetTabAsync();
         RefreshItems();
     }
+
+    private async Task<TabSnapshot> GetTabAsync() =>
+        await _service.GetByIdAsync(_tabId) ?? throw new InvalidOperationException("Comanda não encontrada.");
 
     private async Task EditUnitPriceAsync(OrderItemSnapshot item)
     {
         var input = await DisplayPromptAsync("Editar preço", $"Preço unitário de {item.Description}", "Salvar", "Cancelar",
             item.UnitPrice.ToString("0.00", System.Globalization.CultureInfo.GetCultureInfo("pt-BR")), keyboard: Keyboard.Numeric);
         if (string.IsNullOrWhiteSpace(input)) return;
-        if (!TryParsePrice(input, out var price) || price < 0)
+        if (!MoneyInputParser.TryParse(input, out var price) || price < 0)
         {
             await DisplayAlertAsync("Preço inválido", "Informe um valor igual ou maior que zero.", "Entendi");
             return;
         }
 
         await _service.UpdateItemPriceAsync(_tabId, item.Id, price);
-        _tab = (await _service.GetAllAsync()).Single(tab => tab.Id == _tabId);
+        _tab = await GetTabAsync();
         RefreshItems();
         await _refreshDashboard();
     }
@@ -297,27 +300,5 @@ internal sealed class TabPage : ContentPage
     private Color CardColor => Application.Current?.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#151C2E") : Colors.White;
     private Color AccentColor => Application.Current?.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#A5B4FC") : Color.FromArgb("#4F46E5");
     private Color BackgroundColorForTheme => Application.Current?.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#0B1020") : Color.FromArgb("#F5F7FB");
-
-    private static bool TryParsePrice(string input, out decimal price)
-    {
-        var value = input.Trim().Replace("R$", string.Empty, StringComparison.OrdinalIgnoreCase).Trim();
-        var hasComma = value.Contains(',');
-        var hasDot = value.Contains('.');
-
-        if (hasComma && hasDot)
-        {
-            var decimalSeparator = value.LastIndexOf(',') > value.LastIndexOf('.') ? ',' : '.';
-            var groupSeparator = decimalSeparator == ',' ? '.' : ',';
-            value = value.Replace(groupSeparator.ToString(), string.Empty, StringComparison.Ordinal)
-                .Replace(decimalSeparator, '.');
-        }
-        else
-        {
-            value = value.Replace(',', '.');
-        }
-
-        return decimal.TryParse(value, System.Globalization.NumberStyles.AllowDecimalPoint,
-            System.Globalization.CultureInfo.InvariantCulture, out price);
-    }
 
 }

@@ -22,15 +22,19 @@ public sealed class JsonTabRepository : ITabRepository
         finally { _gate.Release(); }
     }
 
+    public async Task<TabSnapshot?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var tabs = await GetAllAsync(cancellationToken);
+        return tabs.FirstOrDefault(tab => tab.Id == id);
+    }
+
     public async Task SaveAsync(TabSnapshot tab, CancellationToken cancellationToken = default)
     {
         await _gate.WaitAsync(cancellationToken);
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_filePath)!);
-            var tabs = File.Exists(_filePath)
-                ? JsonSerializer.Deserialize<List<TabSnapshot>>(await File.ReadAllTextAsync(_filePath, cancellationToken), JsonOptions) ?? []
-                : [];
+            var tabs = await ReadAllAsync(cancellationToken);
             var index = tabs.FindIndex(existing => existing.Id == tab.Id);
             if (index < 0) tabs.Add(tab); else tabs[index] = tab;
 
@@ -40,5 +44,13 @@ public sealed class JsonTabRepository : ITabRepository
             File.Move(temporaryPath, _filePath, overwrite: true);
         }
         finally { _gate.Release(); }
+    }
+
+    private async Task<List<TabSnapshot>> ReadAllAsync(CancellationToken cancellationToken)
+    {
+        if (!File.Exists(_filePath)) return [];
+
+        await using var stream = File.OpenRead(_filePath);
+        return await JsonSerializer.DeserializeAsync<List<TabSnapshot>>(stream, JsonOptions, cancellationToken) ?? [];
     }
 }
