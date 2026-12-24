@@ -1,95 +1,92 @@
 # Minha Comanda
 
-Aplicativo multiplataforma para conferir uma conta de lanchonete ou restaurante. Registre os itens lançados, informe quem consumiu cada um e veja a divisão individual para comparar com a comanda do estabelecimento.
+Aplicativo multiplataforma para registrar comandas e calcular quanto cada pessoa deve pagar, considerando somente os itens que consumiu. Desenvolvido com .NET MAUI e pensado para uso local, inclusive sem conexão com a internet.
 
-> **Status:** em desenvolvimento. A versão atual é um protótipo funcional de interface e cálculo; os dados ficam somente em memória e são perdidos ao fechar o aplicativo. Ainda não há pacote de instalação publicado.
+> **Estado do projeto:** em desenvolvimento. O código-fonte está disponível para avaliação e contribuição; ainda não há instalador ou versão publicada para distribuição.
 
-## O problema que resolve
+## Visão geral
 
-Uma divisão igual entre todas as pessoas nem sempre é justa. No Minha Comanda, cada item tem seu próprio grupo de participantes: quem não bebeu cerveja não entra na divisão das cervejas, mas continua participando dos petiscos que consumiu.
+Dividir uma conta igualmente pode cobrar de alguém por itens que não consumiu. No Minha Comanda, cada item tem participantes próprios, e os valores são calculados a partir desses grupos. A regra de distribuição de centavos é determinística e preserva o total registrado.
 
-### Exemplo
+## Funcionalidades
 
-| Item | Preço unitário | Quantidade | Participantes | Total |
-| --- | ---: | ---: | ---: | ---: |
-| Cerveja | R$ 5,00 | 20 | 4 pessoas | R$ 100,00 |
-| Petiscos | R$ 45,00 | 2 | 6 pessoas | R$ 90,00 |
+- Criar comandas com estabelecimento, pessoas e horário de chegada.
+- Adicionar pessoas a uma comanda em andamento.
+- Registrar descrição, preço unitário, quantidade e participantes de cada item.
+- Adicionar unidades de itens existentes para grupos específicos de pessoas.
+- Ajustar quantidade e preço unitário enquanto a comanda estiver aberta.
+- Registrar a quitação e saída de uma pessoa, mantendo a comanda aberta para as demais.
+- Consultar consumo e saldo por pessoa, total da comanda e histórico.
+- Encerrar comandas e consultar resumos por pessoa e estabelecimento.
+- Alternar entre tema automático, claro e escuro.
+- Armazenar os dados localmente no dispositivo, em arquivo JSON privado do aplicativo.
 
-Cada item é dividido somente entre as pessoas selecionadas para ele. A distribuição de centavos é determinística e preserva o total do item.
-
-## Funcionalidades disponíveis
-
-- Cadastro de comanda com estabelecimento, pessoas e horário de chegada.
-- Lançamento de item com descrição, preço unitário, quantidade e participantes.
-- Divisão individual somente entre as pessoas selecionadas em cada item.
-- Encerramento da comanda com registro do horário final.
-- Dashboard com gasto total, quantidade de comandas, comandas abertas e média por comanda.
-- Totais, número de visitas e média de gasto por estabelecimento.
-- Gastos divididos por pessoa e histórico de comandas.
-- Persistência local no dispositivo, sem conexão com a internet.
-- Tema automático, que acompanha a configuração do sistema, com opção de alternar para claro ou escuro.
-- Experiência pensada para funcionar sem conexão com a internet.
+Os dados não são enviados a um servidor nem sincronizados entre dispositivos. A desinstalação do aplicativo ou a limpeza dos dados do app pode remover as comandas armazenadas.
 
 ## Tecnologias
 
-- C# e .NET MAUI.
-- Aplicativo de projeto único com alvos Android, iOS, Mac Catalyst e Windows, conforme o ambiente de desenvolvimento.
-- Biblioteca de domínio independente da interface MAUI.
-- Testes unitários com xUnit.
+- **C#** com nullable reference types e implicit usings habilitados.
+- **.NET MAUI** para a interface e os alvos multiplataforma.
+- **.NET 11** como framework alvo, conforme os arquivos de projeto.
+- **System.Text.Json** para persistência local.
+- **xUnit** para testes automatizados de domínio e aplicação.
+- **Git** para versionamento.
 
-## Estrutura da solução
+### Plataformas configuradas
+
+O projeto declara alvos para Android, iOS, Mac Catalyst e Windows. A compilação e execução dependem dos workloads MAUI e SDKs específicos de cada plataforma. iOS e Mac Catalyst requerem ambiente Apple; Windows requer as ferramentas correspondentes.
+
+## Arquitetura
 
 ```text
-.
-├── MinhaComanda/                  # Aplicativo .NET MAUI e interface
-│   └── Modules/Tab/               # Interface e persistência local das comandas
-├── MinhaComanda.Application/      # Casos de uso e contratos de consulta/persistência
-├── MinhaComanda.Domain/           # Regras de item e divisão por participante
-├── MinhaComanda.Tests/            # Testes automatizados do domínio
-├── AGENTS.md                      # Diretrizes de arquitetura e negócio
-└── MinhaComanda.slnx              # Solução .NET
+MinhaComanda.slnx
+├── MinhaComanda/             # Aplicativo MAUI, apresentação e infraestrutura
+│   └── Modules/Tab/
+├── MinhaComanda.Application/ # Casos de uso, cálculos e contratos
+├── MinhaComanda.Domain/      # Entidades e regras de negócio
+└── MinhaComanda.Tests/       # Testes unitários com xUnit
 ```
 
-O projeto segue uma organização modular e mantém regras de negócio e agregações do dashboard fora da camada de apresentação. As comandas são armazenadas como JSON no diretório privado do aplicativo. Os dados permanecem no dispositivo e não são sincronizados ou enviados a um servidor.
+O domínio e a aplicação são projetos .NET independentes de MAUI. A infraestrutura implementa o repositório local e a apresentação usa injeção de dependência para acessar os casos de uso. A solução não possui backend, conta de usuário, pagamentos ou sincronização.
 
-## Requisitos
+## Começar
 
-- SDK do .NET compatível com a versão alvo definida nos arquivos de projeto.
-- Workloads do .NET MAUI e SDKs específicos da plataforma para compilar ou executar o aplicativo no respectivo sistema.
+### Requisitos de desenvolvimento
 
-Confira os workloads instalados:
+- SDK do .NET 11 compatível com os projetos.
+- Workload do .NET MAUI e SDK da plataforma que será compilada.
+- Visual Studio com suporte a MAUI ou CLI do .NET configurada.
+
+Confira os SDKs e workloads instalados:
 
 ```bash
+dotnet --info
 dotnet workload list
 ```
 
-## Compilação e testes
-
-Restaure os pacotes e compile o aplicativo para uma plataforma suportada pelo seu ambiente. Exemplo para Android:
+### Restaurar, compilar e testar
 
 ```bash
 dotnet restore MinhaComanda.slnx
-dotnet build MinhaComanda/MinhaComanda.csproj -f net11.0-android
-```
-
-Execute os testes automatizados:
-
-```bash
 dotnet test MinhaComanda.Tests/MinhaComanda.Tests.csproj
 ```
 
-Os alvos de iOS e Mac Catalyst dependem do ambiente Apple e de seus respectivos workloads. O alvo Windows requer as ferramentas de desenvolvimento Windows correspondentes.
+Exemplo de compilação para Android:
 
-## Escopo atual e próximos passos
+```bash
+dotnet build MinhaComanda/MinhaComanda.csproj -f net11.0-android
+```
 
-O projeto ainda está em desenvolvimento e não possui pacote de instalação publicado. Edição e remoção de comandas/itens, seleção múltipla de participantes em um único controle, exportação de dados e cópias de segurança são evoluções possíveis antes de uma versão de produção.
+Consulte o [guia do usuário](docs/GUIA_DO_USUARIO.md) para instruções de uso do aplicativo.
 
-Não há backend, sincronização, conta de usuário ou dependência de conexão de rede.
+## Privacidade e armazenamento
+
+As comandas são mantidas no armazenamento privado do aplicativo no dispositivo. A implementação atual usa `System.Text.Json` e não exige conexão de rede. O projeto inclui uma [política de privacidade](docs/privacy-policy.html). Como não há sincronização, os dados não ficam automaticamente disponíveis em outros dispositivos.
 
 ## Contribuição
 
-Relatos de problemas e sugestões são bem-vindos. Antes de abrir uma alteração, execute os testes e compile ao menos o alvo disponível no seu ambiente. Para regras de negócio e decisões arquiteturais, consulte [AGENTS.md](AGENTS.md).
+Contribuições são bem-vindas. Consulte o [guia de contribuição](CONTRIBUTING.md) para relatar problemas, preparar o ambiente, validar alterações e abrir pull requests. Para comunicar uma vulnerabilidade, siga a [política de segurança](SECURITY.md).
 
 ## Licença
 
-Este projeto está licenciado sob os termos descritos em [LICENSE.txt](LICENSE.txt).
+Distribuído sob a licença MIT. Consulte [LICENSE.txt](LICENSE.txt).
