@@ -4,14 +4,14 @@ using Xunit;
 
 namespace MinhaComanda.Tests;
 
-public sealed class TabServiceTests
+public sealed partial class TabServiceTests
 {
     [Fact]
     public async Task DeleteAsync_RemovesOnlyRequestedTab()
     {
         var service = new TabService(new InMemoryTabRepository());
-        var deleted = await service.CreateAsync("Café", ["Ana"], DateTimeOffset.UtcNow);
-        var retained = await service.CreateAsync("Bar", ["Bia"], DateTimeOffset.UtcNow);
+        var deleted = await service.CreateAsync("Café", ["Ana"], DateTimeOffset.UnixEpoch);
+        var retained = await service.CreateAsync("Bar", ["Bia"], DateTimeOffset.UnixEpoch);
 
         Assert.True(await service.DeleteAsync(deleted.Id));
         Assert.Null(await service.GetByIdAsync(deleted.Id));
@@ -40,9 +40,9 @@ public sealed class TabServiceTests
     public async Task Dashboard_AveragePerTab_ExcludesTabsWithoutItems()
     {
         var service = new TabService(new InMemoryTabRepository());
-        var spentTab = await service.CreateAsync("Restaurante", ["Ana"], DateTimeOffset.UtcNow);
+        var spentTab = await service.CreateAsync("Restaurante", ["Ana"], DateTimeOffset.UnixEpoch);
         await service.AddItemAsync(spentTab.Id, "Jantar", 165.73m, 1, [spentTab.Participants.Single().Id]);
-        await service.CreateAsync("Café", ["Bia"], DateTimeOffset.UtcNow.AddMinutes(1));
+        await service.CreateAsync("Café", ["Bia"], DateTimeOffset.UnixEpoch.AddMinutes(1));
 
         var dashboard = await service.GetDashboardAsync();
 
@@ -55,7 +55,7 @@ public sealed class TabServiceTests
     public async Task Dashboard_AveragePerTab_IsZeroWhenAllTabsAreEmpty()
     {
         var service = new TabService(new InMemoryTabRepository());
-        await service.CreateAsync("Restaurante", ["Ana"], DateTimeOffset.UtcNow);
+        await service.CreateAsync("Restaurante", ["Ana"], DateTimeOffset.UnixEpoch);
 
         var dashboard = await service.GetDashboardAsync();
 
@@ -66,8 +66,8 @@ public sealed class TabServiceTests
     public async Task ClosedTab_RejectsAdditionalItems()
     {
         var service = new TabService(new InMemoryTabRepository());
-        var tab = await service.CreateAsync("Lanchonete", ["Ana"], DateTimeOffset.UtcNow);
-        await service.CloseAsync(tab.Id, DateTimeOffset.UtcNow.AddMinutes(30));
+        var tab = await service.CreateAsync("Lanchonete", ["Ana"], DateTimeOffset.UnixEpoch);
+        await service.CloseAsync(tab.Id, DateTimeOffset.UnixEpoch.AddMinutes(30));
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             service.AddItemAsync(tab.Id, "Suco", 5m, 1, [tab.Participants.Single().Id]));
