@@ -54,6 +54,13 @@ public partial class MainPage : ContentPage
         OpenCountLabel.Text = $"{dashboard.OpenTabCount} abertas";
         AverageLabel.Text = FormatCurrency(dashboard.AveragePerTab);
         EmptyLabel.IsVisible = allTabs.Count == 0;
+        var openTabs = allTabs.Where(tab => !tab.IsClosed).OrderByDescending(tab => tab.ArrivedAt).ToArray();
+        OpenTabsSection.IsVisible = openTabs.Length > 0;
+        OpenTabsHintLabel.Text = openTabs.Length == 1 ? "1 em andamento" : $"{openTabs.Length} em andamento";
+
+        OpenTabsList.Children.Clear();
+        foreach (var tab in openTabs)
+            OpenTabsList.Children.Add(CreateTabCard(tab));
 
         EstablishmentsList.Children.Clear();
         foreach (var establishment in dashboard.Establishments)
@@ -66,7 +73,7 @@ public partial class MainPage : ContentPage
             PeopleSummaryList.Children.Add(CreateTabPeopleSummary(tab));
 
         TabsList.Children.Clear();
-        foreach (var tab in allTabs.OrderByDescending(tab => tab.ArrivedAt))
+        foreach (var tab in allTabs.Where(tab => tab.IsClosed).OrderByDescending(tab => tab.ArrivedAt))
             TabsList.Children.Add(CreateTabCard(tab));
     }
 

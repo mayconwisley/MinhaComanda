@@ -29,6 +29,14 @@
                     </Grid>
                 </Border>
 
+                <VerticalStackLayout x:Name="OpenTabsSection" Spacing="10">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label Text="Comandas abertas" FontSize="18" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#202522, Dark=#F1F3F1}" VerticalOptions="Center" />
+                        <Label x:Name="OpenTabsHintLabel" Grid.Column="1" FontSize="11" TextColor="#858C87" VerticalOptions="Center" />
+                    </Grid>
+                    <VerticalStackLayout x:Name="OpenTabsList" Spacing="9" />
+                </VerticalStackLayout>
+
                 <VerticalStackLayout Spacing="10">
                     <Label Text="Gastos por estabelecimento" FontSize="18" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#202522, Dark=#F1F3F1}"/>
                     <VerticalStackLayout x:Name="EstablishmentsList" Spacing="8"/>
@@ -38,7 +46,7 @@
                     <VerticalStackLayout x:Name="PeopleSummaryList" Spacing="8"/>
                 </VerticalStackLayout>
                 <Grid ColumnDefinitions="*,Auto">
-                    <Label Text="Histórico de comandas" FontSize="18" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#202522, Dark=#F1F3F1}" VerticalOptions="Center"/>
+                    <Label Text="Comandas encerradas" FontSize="18" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#202522, Dark=#F1F3F1}" VerticalOptions="Center"/>
                     <Label Text="Toque para abrir" FontSize="11" TextColor="#858C87" VerticalOptions="Center" Grid.Column="1"/>
                 </Grid>
                 <VerticalStackLayout x:Name="TabsList" Spacing="9"/>
