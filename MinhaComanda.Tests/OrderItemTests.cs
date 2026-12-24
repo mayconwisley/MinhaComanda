@@ -8,7 +8,7 @@ public sealed class OrderItemTests
     [Fact]
     public void Create_WithValidValues_ComputesItemTotal()
     {
-        var item = OrderItem.Create("Cerveja", 5m, 20, [Guid.NewGuid(), Guid.NewGuid()]);
+        var item = OrderItem.Create("Cerveja", 5m, 20, [Guid.CreateVersion7(), Guid.CreateVersion7()]);
 
         Assert.True(item.IsSuccess);
         Assert.Equal(100m, item.Value!.Total);
@@ -17,7 +17,7 @@ public sealed class OrderItemTests
     [Fact]
     public void Split_DistributesRemainderWithoutLosingCents()
     {
-        var ids = new[] { Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid() };
+        var ids = new[] { Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7() };
         var item = OrderItem.Create("Petisco", 10m, 1, ids).Value!;
 
         var shares = ParticipantShare.Split(item);
@@ -36,3 +36,4 @@ public sealed class OrderItemTests
         Assert.Contains(result.Errors, error => error.Code == "participants");
     }
 }
+

@@ -27,7 +27,7 @@ public sealed class Tab
         if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Informe o nome do estabelecimento.", nameof(establishmentName));
         var participants = participantIds.Where(id => id != Guid.Empty).Distinct().ToArray();
         if (participants.Length == 0) throw new ArgumentException("Adicione ao menos uma pessoa à comanda.", nameof(participantIds));
-        return new Tab(Guid.NewGuid(), name, arrivedAt, participants);
+        return new Tab(Guid.CreateVersion7(), name, arrivedAt, participants);
     }
 
     public void AddItem(OrderItem item)
@@ -51,3 +51,4 @@ public sealed class Tab
         if (IsClosed) throw new InvalidOperationException("A comanda já foi encerrada.");
     }
 }
+

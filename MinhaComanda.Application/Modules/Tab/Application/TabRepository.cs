@@ -29,8 +29,8 @@ public sealed class TabService(ITabRepository repository)
     {
         var names = participantNames.Select(name => name.Trim()).Where(name => name.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         if (names.Length == 0) throw new ArgumentException("Adicione ao menos uma pessoa à comanda.");
-        var participants = names.Select(name => new ParticipantSnapshot(Guid.NewGuid(), name)).ToArray();
-        var tab = new TabSnapshot(Guid.NewGuid(), establishment.Trim(), arrivedAt, null, participants, []);
+        var participants = names.Select(name => new ParticipantSnapshot(Guid.CreateVersion7(), name)).ToArray();
+        var tab = new TabSnapshot(Guid.CreateVersion7(), establishment.Trim(), arrivedAt, null, participants, []);
         await repository.SaveAsync(tab, cancellationToken);
         return tab;
     }
@@ -45,7 +45,7 @@ public sealed class TabService(ITabRepository repository)
         if (!result.IsSuccess) throw new ArgumentException(string.Join(" ", result.Errors.Select(error => error.Message)));
         await repository.SaveAsync(tab with
         {
-            Items = tab.Items.Append(new OrderItemSnapshot(Guid.NewGuid(), result.Value!.Description, result.Value.UnitPrice,
+            Items = tab.Items.Append(new OrderItemSnapshot(Guid.CreateVersion7(), result.Value!.Description, result.Value.UnitPrice,
                 result.Value.Quantity, result.Value.ParticipantIds)).ToArray()
         }, cancellationToken);
     }
@@ -90,7 +90,7 @@ public sealed class TabService(ITabRepository repository)
 
         var updated = tab with
         {
-            Participants = tab.Participants.Append(new ParticipantSnapshot(Guid.NewGuid(), normalizedName)).ToArray()
+            Participants = tab.Participants.Append(new ParticipantSnapshot(Guid.CreateVersion7(), normalizedName)).ToArray()
         };
         await repository.SaveAsync(updated, cancellationToken);
         return updated;
