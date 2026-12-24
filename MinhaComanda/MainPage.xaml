@@ -1,6 +1,7 @@
 <ContentPage x:Class="MinhaComanda.MainPage"
              xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:MinhaComanda"
              Title="Minha Comanda"
              BackgroundColor="{AppThemeBinding Light=#F5F7FB, Dark=#0B1020}">
     <Grid RowDefinitions="Auto,*">
@@ -59,20 +60,20 @@
                     <Label x:Name="TrendHint" FontSize="12" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" />
                     <VerticalStackLayout x:Name="TrendList" Spacing="10" />
                 </VerticalStackLayout>
-                <VerticalStackLayout Spacing="12"><Label Text="Gastos por estabelecimento" FontSize="19" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}" SemanticProperties.HeadingLevel="Level2"/><VerticalStackLayout x:Name="EstablishmentsList" Spacing="10"/></VerticalStackLayout>
+                <VerticalStackLayout Spacing="12"><Label Text="Gastos por estabelecimento" FontSize="19" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}" SemanticProperties.HeadingLevel="Level2"/><local:DashboardScrollList x:Name="EstablishmentsList" /></VerticalStackLayout>
                 <VerticalStackLayout x:Name="PeopleSection" Spacing="10">
                     <Label Text="Gastos por pessoa" FontSize="19" FontAttributes="Bold"
                            TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}" />
                     <Label Text="Agrupados pelo nome informado na comanda." FontSize="12"
                            TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" />
-                    <VerticalStackLayout x:Name="PeopleSummaryList" Spacing="10" />
+                    <local:DashboardScrollList x:Name="PeopleSummaryList" />
                 </VerticalStackLayout>
                 <VerticalStackLayout x:Name="ItemsSection" Spacing="10">
                     <Label Text="Itens com maior gasto" FontSize="19" FontAttributes="Bold"
                            TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}" />
                     <Label Text="Até 10 itens no período." FontSize="12"
                            TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" />
-                    <VerticalStackLayout x:Name="ItemsSummaryList" Spacing="10" />
+                    <local:DashboardScrollList x:Name="ItemsSummaryList" />
                 </VerticalStackLayout>
                 <Grid ColumnDefinitions="*,Auto"><Label Text="Comandas recentes" FontSize="19" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level2"/><Label Text="Até 5 no período" FontSize="11" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" VerticalOptions="Center" Grid.Column="1"/></Grid>
                 <VerticalStackLayout x:Name="TabsList" Spacing="10"/>

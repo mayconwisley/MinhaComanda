@@ -74,6 +74,8 @@ Na tela de seleção de período, escolha um intervalo e toque em **Aplicar per�
 
 Em uma comanda encerrada, toque em **Ver divisão** no item para consultar as unidades e os participantes de cada grupo. Toque em **Ocultar divisão** para recolher os detalhes.
 
+Nos grupos de gastos por estabelecimento, pessoa e item, até cinco cartões ficam visíveis por vez. Quando houver mais resultados, role dentro do grupo para consultar os demais.
+
 ## Alterar o tema
 
 Na tela inicial, toque no controle de tema para alternar entre **Auto**, **Escuro** e **Claro**. A escolha fica salva nas preferências do aplicativo.

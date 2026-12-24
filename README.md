@@ -27,6 +27,8 @@ O período dos indicadores pode ser escolhido em uma tela própria, com confirma
 
 Comandas encerradas exibem o resumo financeiro e permitem consultar a divisão de cada item por grupo de participantes.
 
+Os grupos de gastos do painel mostram até cinco cartões por vez e permitem rolar para consultar os demais.
+
 ## Tecnologias
 
 - **C#** com nullable reference types e implicit usings habilitados.

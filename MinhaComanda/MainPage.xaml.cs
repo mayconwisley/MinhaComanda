@@ -76,11 +76,9 @@ public partial class MainPage : ContentPage
         foreach (var tab in openTabs)
             OpenTabsList.Children.Add(CreateTabCard(tab));
 
-        EstablishmentsList.Children.Clear();
-        foreach (var establishment in dashboard.Establishments)
-            EstablishmentsList.Children.Add(CreateSummaryCard(establishment.Name,
+        EstablishmentsList.SetCards(dashboard.Establishments.Select(establishment => CreateSummaryCard(establishment.Name,
                 $"{establishment.Visits} visita{(establishment.Visits == 1 ? "" : "s")} · média {FormatCurrency(establishment.Average)}",
-                FormatCurrency(establishment.Total)));
+                FormatCurrency(establishment.Total))));
 
         TabsList.Children.Clear();
         var tabsById = allTabs.ToDictionary(tab => tab.Id);
@@ -159,16 +157,12 @@ public partial class MainPage : ContentPage
         }
 
         PeopleSection.IsVisible = report.People.Count > 0;
-        PeopleSummaryList.Children.Clear();
-        foreach (var person in report.People)
-            PeopleSummaryList.Children.Add(CreateSummaryCard(person.Name,
-                $"{person.TabCount} comanda{(person.TabCount == 1 ? "" : "s")}", FormatCurrency(person.Total)));
+        PeopleSummaryList.SetCards(report.People.Select(person => CreateSummaryCard(person.Name,
+                $"{person.TabCount} comanda{(person.TabCount == 1 ? "" : "s")}", FormatCurrency(person.Total))));
 
         ItemsSection.IsVisible = report.Items.Count > 0;
-        ItemsSummaryList.Children.Clear();
-        foreach (var item in report.Items)
-            ItemsSummaryList.Children.Add(CreateSummaryCard(item.Description,
-                $"{item.Quantity} unidade(s) · {item.TabCount} comanda(s)", FormatCurrency(item.Total)));
+        ItemsSummaryList.SetCards(report.Items.Select(item => CreateSummaryCard(item.Description,
+                $"{item.Quantity} unidade(s) · {item.TabCount} comanda(s)", FormatCurrency(item.Total))));
     }
 
     private async void OnCreateTabClicked(object? sender, EventArgs e)

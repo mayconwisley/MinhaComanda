@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView x:Class="MinhaComanda.DashboardScrollList"
+             xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+    <VerticalStackLayout Spacing="5">
+        <ScrollView x:Name="ScrollArea" Orientation="Neither" VerticalScrollBarVisibility="Never">
+            <VerticalStackLayout x:Name="Cards" Spacing="10" />
+        </ScrollView>
+        <Label x:Name="ScrollHint" Text="Role a lista para ver os demais resultados." IsVisible="False"
+               FontSize="11" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" />
+    </VerticalStackLayout>
+</ContentView>
