@@ -192,7 +192,7 @@ public partial class MainPage : ContentPage
             Children =
             {
                 new Label { Text = tab.EstablishmentName, FontSize = 15, FontAttributes = FontAttributes.Bold, TextColor = ForegroundColor },
-                new Label { Text = $"{tab.ArrivedAt.ToLocalTime():dd/MM/yyyy HH:mm} · {tab.Participants.Count} pessoas · {status}", FontSize = 11, TextColor = Color.FromArgb("#858C87") }
+            new Label { Text = $"{tab.ArrivedAt.ToLocalTime():dd/MM/yyyy HH:mm} · {tab.Participants.Count} pessoas · {status}", FontSize = 12, TextColor = MutedColor }
             }
         }, 0, 0);
         header.Add(new Label { Text = FormatCurrency(tab.Total), FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = AccentColor, VerticalOptions = LayoutOptions.Center }, 1, 0);
@@ -200,8 +200,8 @@ public partial class MainPage : ContentPage
 
         var card = new Border
         {
-            Padding = new Thickness(14, 12), StrokeThickness = 0,
-            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 13 },
+            Padding = new Thickness(16, 14), StrokeThickness = 0,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 18 },
             BackgroundColor = CardColor, Content = content
         };
         var open = new TapGestureRecognizer();
@@ -240,14 +240,14 @@ public partial class MainPage : ContentPage
             Children =
             {
                 new Label { Text = title, FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = ForegroundColor },
-                new Label { Text = subtitle, FontSize = 11, TextColor = Color.FromArgb("#858C87") }
+                new Label { Text = subtitle, FontSize = 12, TextColor = MutedColor }
             }
         }, 0, 0);
         grid.Add(new Label { Text = value, FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = AccentColor, VerticalOptions = LayoutOptions.Center }, 1, 0);
         return new Border
         {
-            Padding = new Thickness(14, 11), StrokeThickness = 0,
-            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 13 },
+            Padding = new Thickness(16, 14), StrokeThickness = 0,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 18 },
             BackgroundColor = CardColor, Content = grid
         };
     }
@@ -267,28 +267,29 @@ public partial class MainPage : ContentPage
         foreach (var person in tab.Participants.OrderBy(person => person.Name, StringComparer.CurrentCultureIgnoreCase))
         {
             var consumed = TabService.CalculateParticipantTotal(tab, person.Id);
-            var remaining = Math.Max(0m, consumed - person.SettledAmount);
+            var remaining = tab.IsClosed ? 0m : Math.Max(0m, consumed - person.SettledAmount);
             content.Children.Add(new Label
             {
                 Text = $"{person.Name}{(person.IsActive ? string.Empty : " · saiu")}  |  Consumo {FormatCurrency(consumed)}  |  Falta {FormatCurrency(remaining)}",
-                FontSize = 11,
-                TextColor = Color.FromArgb("#858C87")
+            FontSize = 12,
+            TextColor = MutedColor
             });
         }
 
         return new Border
         {
-            Padding = new Thickness(14, 11),
+            Padding = new Thickness(16, 14),
             StrokeThickness = 0,
-            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 13 },
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 18 },
             BackgroundColor = CardColor,
             Content = content
         };
     }
 
-    private Color ForegroundColor => Application.Current?.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#F1F3F1") : Color.FromArgb("#202522");
-    private Color CardColor => Application.Current?.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#191E1A") : Colors.White;
-    private static Color AccentColor => Color.FromArgb("#5E8B68");
+    private Color ForegroundColor => Application.Current?.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#F1F5F9") : Color.FromArgb("#172033");
+    private Color MutedColor => Application.Current?.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#9AA8BF") : Color.FromArgb("#64748B");
+    private Color CardColor => Application.Current?.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#151C2E") : Colors.White;
+    private Color AccentColor => Application.Current?.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#A5B4FC") : Color.FromArgb("#4F46E5");
 
     private void OnThemeClicked(object? sender, EventArgs e)
     {

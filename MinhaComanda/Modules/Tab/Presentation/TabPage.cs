@@ -13,8 +13,8 @@ internal sealed class TabPage : ContentPage
     private readonly Func<TabSnapshot, Task> _closeTab;
     private readonly VerticalStackLayout _items = new() { Spacing = 10 };
     private readonly VerticalStackLayout _people = new() { Spacing = 6 };
-    private readonly Label _grossTotalLabel = new() { FontSize = 13, TextColor = Color.FromArgb("#858C87") };
-    private readonly Label _paidTotalLabel = new() { FontSize = 13, TextColor = Color.FromArgb("#858C87") };
+    private readonly Label _grossTotalLabel = new() { FontSize = 13 };
+    private readonly Label _paidTotalLabel = new() { FontSize = 13 };
     private readonly Label _remainingTotalLabel = new() { FontSize = 20, FontAttributes = FontAttributes.Bold };
     private TabSnapshot _tab;
 
@@ -29,7 +29,7 @@ internal sealed class TabPage : ContentPage
         _addParticipant = addParticipant;
         _closeTab = closeTab;
         Title = tab.EstablishmentName;
-        BackgroundColor = Application.Current?.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#111512") : Color.FromArgb("#F4F6F4");
+        BackgroundColor = BackgroundColorForTheme;
         Build();
     }
 
@@ -37,7 +37,7 @@ internal sealed class TabPage : ContentPage
     {
         var titleBlock = new VerticalStackLayout { Spacing = 4 };
         titleBlock.Children.Add(new Label { Text = _tab.EstablishmentName, FontSize = 24, FontAttributes = FontAttributes.Bold });
-        titleBlock.Children.Add(new Label { Text = $"{_tab.Participants.Count(person => person.IsActive)} pessoas ativas · {(_tab.IsClosed ? "Encerrada" : "Em andamento")}", FontSize = 13, TextColor = Color.FromArgb("#858C87") });
+        titleBlock.Children.Add(new Label { Text = $"{_tab.Participants.Count(person => person.IsActive)} pessoas ativas · {(_tab.IsClosed ? "Encerrada" : "Em andamento")}", FontSize = 13, TextColor = MutedColor });
         var header = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 12 };
         header.Add(titleBlock, 0, 0);
         var backButton = new Button { Text = "← Voltar", CornerRadius = 12, Padding = new Thickness(12, 8), VerticalOptions = LayoutOptions.Center };
@@ -51,17 +51,20 @@ internal sealed class TabPage : ContentPage
             actions.Children.Add(ActionButton("Fechar", async () => await _closeTab(_tab)));
         }
 
-        var content = new VerticalStackLayout { Padding = new Thickness(18, 20), Spacing = 16 };
+        var content = new VerticalStackLayout { Padding = new Thickness(20, 24, 20, 36), Spacing = 18 };
         content.Children.Add(header);
         content.Children.Add(actions);
         content.Children.Add(new Label { Text = "ITENS DA COMANDA", FontSize = 18, FontAttributes = FontAttributes.Bold });
         content.Children.Add(_items);
-        content.Children.Add(_grossTotalLabel);
-        content.Children.Add(_paidTotalLabel);
-        content.Children.Add(_remainingTotalLabel);
+        var totals = new VerticalStackLayout { Spacing = 9, Padding = new Thickness(17), BackgroundColor = CardColor };
+        totals.Children.Add(_grossTotalLabel);
+        totals.Children.Add(_paidTotalLabel);
+        totals.Children.Add(_remainingTotalLabel);
+        var totalsCard = new Border { StrokeThickness = 0, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 18 }, Content = totals };
+        content.Children.Add(totalsCard);
         content.Children.Add(new BoxView { HeightRequest = 1, Color = Color.FromArgb("#858C87"), Opacity = 0.3, Margin = new Thickness(0, 4) });
         var peopleHeader = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
-        peopleHeader.Add(new Label { Text = "PESSOAS NA MESA", FontSize = 12, CharacterSpacing = 1, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#5E8B68"), VerticalOptions = LayoutOptions.Center }, 0, 0);
+        peopleHeader.Add(new Label { Text = "PESSOAS NA MESA", FontSize = 12, CharacterSpacing = 1, FontAttributes = FontAttributes.Bold, TextColor = AccentColor, VerticalOptions = LayoutOptions.Center }, 0, 0);
         if (!_tab.IsClosed)
         {
             var addPerson = new Button { Text = "+ Pessoa", CornerRadius = 10, Padding = new Thickness(11, 6), FontSize = 12 };
@@ -94,8 +97,8 @@ internal sealed class TabPage : ContentPage
 
     private void RefreshItems()
     {
-        var paidTotal = _tab.Participants.Sum(person => person.SettledAmount);
-        var remainingTotal = Math.Max(0m, _tab.Total - paidTotal);
+        var paidTotal = _tab.IsClosed ? _tab.Total : _tab.Participants.Sum(person => person.SettledAmount);
+        var remainingTotal = _tab.IsClosed ? 0m : Math.Max(0m, _tab.Total - paidTotal);
         var culture = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
         _grossTotalLabel.Text = $"Total geral: {_tab.Total.ToString("C", culture)}";
         _paidTotalLabel.Text = $"Já pago: {paidTotal.ToString("C", culture)}";
@@ -105,7 +108,7 @@ internal sealed class TabPage : ContentPage
         foreach (var person in _tab.Participants)
         {
             var consumed = TabService.CalculateParticipantTotal(_tab, person.Id);
-            var balance = consumed - person.SettledAmount;
+            var balance = _tab.IsClosed ? 0m : consumed - person.SettledAmount;
             var personContent = new Grid
             {
                 ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
@@ -117,13 +120,13 @@ internal sealed class TabPage : ContentPage
                 Text = person.Name + (person.IsActive ? string.Empty : " · saiu"),
                 FontSize = 14,
                 FontAttributes = FontAttributes.Bold,
-                TextColor = Application.Current?.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#F1F3F1") : Color.FromArgb("#202522")
+                TextColor = ForegroundColor
             }, 0, 0);
             personContent.Add(new Label
             {
                 Text = $"Consumo: {consumed.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))} · Falta quitar: {balance.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))}",
-                FontSize = 11,
-                TextColor = Color.FromArgb("#858C87")
+                FontSize = 12,
+                TextColor = MutedColor
             }, 0, 1);
 
             if (!_tab.IsClosed && person.IsActive)
@@ -136,17 +139,17 @@ internal sealed class TabPage : ContentPage
 
             _people.Children.Add(new Border
             {
-                Padding = 10,
+                Padding = 13,
                 StrokeThickness = 0,
-                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
-                BackgroundColor = Application.Current?.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#191E1A") : Colors.White,
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 16 },
+                BackgroundColor = CardColor,
                 Content = personContent
             });
         }
 
         if (_tab.Items.Count == 0)
         {
-            _items.Children.Add(new Label { Text = "Nenhum item lançado ainda.", TextColor = Color.FromArgb("#858C87") });
+            _items.Children.Add(new Label { Text = "Nenhum item lançado ainda.", TextColor = MutedColor });
             return;
         }
 
@@ -164,7 +167,7 @@ internal sealed class TabPage : ContentPage
                 .Select(batchGroup => $"{batchGroup.Sum(batch => batch.Quantity)}×{batchGroup.First().ParticipantIds.Count}"));
             var row = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto) }, ColumnSpacing = 10 };
             row.Add(new Label { Text = item.Description, FontAttributes = FontAttributes.Bold, FontSize = 15 }, 0, 0);
-            row.Add(new Label { Text = $"{item.UnitPrice.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))} cada · {participantSummary} pessoa(s)", FontSize = 11, TextColor = Color.FromArgb("#858C87") }, 0, 1);
+            row.Add(new Label { Text = $"{item.UnitPrice.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))} cada · {participantSummary} pessoa(s)", FontSize = 12, TextColor = MutedColor }, 0, 1);
 
             var controls = new HorizontalStackLayout { Spacing = 4, VerticalOptions = LayoutOptions.Center };
             var minus = new Button { Text = "−", WidthRequest = 42, Padding = 0, CornerRadius = 10, IsEnabled = !_tab.IsClosed && totalQuantity > 0 };
@@ -176,8 +179,8 @@ internal sealed class TabPage : ContentPage
             controls.Children.Add(quantity);
             controls.Children.Add(plus);
             row.Add(controls, 1, 0);
-            row.Add(new Label { Text = (item.UnitPrice * totalQuantity).ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR")), FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#5E8B68"), VerticalOptions = LayoutOptions.Center }, 1, 1);
-            var card = new Border { Padding = 12, StrokeThickness = 0, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 13 }, BackgroundColor = Application.Current?.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#191E1A") : Colors.White, Content = row };
+            row.Add(new Label { Text = (item.UnitPrice * totalQuantity).ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR")), FontAttributes = FontAttributes.Bold, TextColor = AccentColor, VerticalOptions = LayoutOptions.Center }, 1, 1);
+            var card = new Border { Padding = 14, StrokeThickness = 0, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 17 }, BackgroundColor = CardColor, Content = row };
             if (!_tab.IsClosed)
             {
                 var editPrice = new TapGestureRecognizer();
@@ -187,7 +190,7 @@ internal sealed class TabPage : ContentPage
                 var addForGroup = new Button
                 {
                     Text = "+ Unidade para pessoas...",
-                    FontSize = 11,
+                FontSize = 12,
                     Padding = new Thickness(10, 5),
                     CornerRadius = 8,
                     HorizontalOptions = LayoutOptions.Start,
@@ -288,6 +291,12 @@ internal sealed class TabPage : ContentPage
         RefreshItems();
         await _refreshDashboard();
     }
+
+    private Color ForegroundColor => Application.Current?.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#F1F5F9") : Color.FromArgb("#172033");
+    private Color MutedColor => Application.Current?.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#9AA8BF") : Color.FromArgb("#64748B");
+    private Color CardColor => Application.Current?.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#151C2E") : Colors.White;
+    private Color AccentColor => Application.Current?.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#A5B4FC") : Color.FromArgb("#4F46E5");
+    private Color BackgroundColorForTheme => Application.Current?.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#0B1020") : Color.FromArgb("#F5F7FB");
 
     private static bool TryParsePrice(string input, out decimal price)
     {
