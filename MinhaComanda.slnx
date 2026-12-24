@@ -2,5 +2,7 @@
   <Project Path="MinhaComanda.Application/MinhaComanda.Application.csproj" />
   <Project Path="MinhaComanda.Domain/MinhaComanda.Domain.csproj" />
   <Project Path="MinhaComanda.Tests/MinhaComanda.Tests.csproj" />
-  <Project Path="MinhaComanda/MinhaComanda.csproj" />
+  <Project Path="MinhaComanda/MinhaComanda.csproj">
+    <Deploy Solution="Debug|*" />
+  </Project>
 </Solution>

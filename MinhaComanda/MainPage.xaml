@@ -2,41 +2,41 @@
              xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              Title="Minha Comanda"
-             BackgroundColor="{AppThemeBinding Light={StaticResource BackgroundLight}, Dark={StaticResource BackgroundDark}}">
+             BackgroundColor="{AppThemeBinding Light=#F5F7FB, Dark=#0B1020}">
     <Grid RowDefinitions="Auto,*">
-        <Grid Padding="24,18" ColumnDefinitions="*,Auto" BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
+        <Grid Padding="24,18" ColumnDefinitions="*,Auto" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#151C2E}">
             <VerticalStackLayout Spacing="3" VerticalOptions="Center">
-                <Label Text="MINHA COMANDA" FontSize="11" CharacterSpacing="2" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource AccentLight}, Dark={StaticResource AccentDark}}" />
-                <Label Text="Visão geral" FontSize="26" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource TextLight}, Dark={StaticResource TextDark}}" />
+                <Label Text="MINHA COMANDA" FontSize="11" CharacterSpacing="2" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#4F46E5, Dark=#A5B4FC}" />
+                <Label Text="Visão geral" FontSize="26" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}" />
             </VerticalStackLayout>
-            <Button x:Name="ThemeButton" Grid.Column="1" Clicked="OnThemeClicked" BackgroundColor="{AppThemeBinding Light={StaticResource TintLight}, Dark={StaticResource TintDark}}" TextColor="{AppThemeBinding Light={StaticResource AccentLight}, Dark={StaticResource AccentDark}}" CornerRadius="18" Padding="15,9" VerticalOptions="Center" />
+            <Button x:Name="ThemeButton" Grid.Column="1" Clicked="OnThemeClicked" BackgroundColor="{AppThemeBinding Light=#EEF2FF, Dark=#252B49}" TextColor="{AppThemeBinding Light=#4F46E5, Dark=#A5B4FC}" CornerRadius="18" Padding="15,9" VerticalOptions="Center" />
         </Grid>
         <ScrollView Grid.Row="1">
             <VerticalStackLayout Padding="20,22,20,36" Spacing="22">
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-                    <Border Padding="17" BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}" StrokeThickness="0" StrokeShape="RoundRectangle 20">
-                        <VerticalStackLayout Spacing="8"><Label Text="TOTAL GASTO" FontSize="10" CharacterSpacing="1.2" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource MutedLight}, Dark={StaticResource MutedDark}}"/><Label x:Name="TotalSpentLabel" Text="R$ 0,00" FontSize="22" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource TextLight}, Dark={StaticResource TextDark}}"/></VerticalStackLayout>
+                    <Border Padding="17" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#151C2E}" StrokeThickness="0" StrokeShape="RoundRectangle 20">
+                        <VerticalStackLayout Spacing="8"><Label Text="TOTAL GASTO" FontSize="10" CharacterSpacing="1.2" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}"/><Label x:Name="TotalSpentLabel" Text="R$ 0,00" FontSize="22" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}"/></VerticalStackLayout>
                     </Border>
-                    <Border Grid.Column="1" Padding="17" BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}" StrokeThickness="0" StrokeShape="RoundRectangle 20">
-                        <VerticalStackLayout Spacing="8"><Label Text="COMANDAS" FontSize="10" CharacterSpacing="1.2" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource MutedLight}, Dark={StaticResource MutedDark}}"/><Label x:Name="TabCountLabel" Text="0" FontSize="22" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource TextLight}, Dark={StaticResource TextDark}}"/><Label x:Name="OpenCountLabel" Text="0 abertas" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource MutedLight}, Dark={StaticResource MutedDark}}"/></VerticalStackLayout>
+                    <Border Grid.Column="1" Padding="17" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#151C2E}" StrokeThickness="0" StrokeShape="RoundRectangle 20">
+                        <VerticalStackLayout Spacing="8"><Label Text="COMANDAS" FontSize="10" CharacterSpacing="1.2" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}"/><Label x:Name="TabCountLabel" Text="0" FontSize="22" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}"/><Label x:Name="OpenCountLabel" Text="0 abertas" FontSize="12" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}"/></VerticalStackLayout>
                     </Border>
                 </Grid>
-                <Border Padding="18" BackgroundColor="{AppThemeBinding Light={StaticResource TintLight}, Dark={StaticResource TintDark}}" StrokeThickness="0" StrokeShape="RoundRectangle 20">
+                <Border Padding="18" BackgroundColor="{AppThemeBinding Light=#EEF2FF, Dark=#252B49}" StrokeThickness="0" StrokeShape="RoundRectangle 20">
                     <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12">
-                        <Label Text="MÉDIA POR COMANDA" FontSize="10" CharacterSpacing="1.2" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource AccentLight}, Dark={StaticResource AccentDark}}"/>
-                        <Label x:Name="AverageLabel" Grid.Row="1" Text="R$ 0,00" FontSize="24" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource TextLight}, Dark={StaticResource TextDark}}"/>
+                        <Label Text="MÉDIA POR COMANDA" FontSize="10" CharacterSpacing="1.2" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#4F46E5, Dark=#A5B4FC}"/>
+                        <Label x:Name="AverageLabel" Grid.Row="1" Text="R$ 0,00" FontSize="24" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}"/>
                         <Button Grid.Column="1" Grid.RowSpan="2" Text="＋  Nova comanda" Clicked="OnCreateTabClicked" VerticalOptions="Center" CornerRadius="14" Padding="16,12" />
                     </Grid>
                 </Border>
                 <VerticalStackLayout x:Name="OpenTabsSection" Spacing="12">
-                    <Grid ColumnDefinitions="*,Auto"><Label Text="Em andamento" FontSize="19" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource TextLight}, Dark={StaticResource TextDark}}" VerticalOptions="Center"/><Label x:Name="OpenTabsHintLabel" Grid.Column="1" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource MutedLight}, Dark={StaticResource MutedDark}}" VerticalOptions="Center"/></Grid>
+                    <Grid ColumnDefinitions="*,Auto"><Label Text="Em andamento" FontSize="19" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}" VerticalOptions="Center"/><Label x:Name="OpenTabsHintLabel" Grid.Column="1" FontSize="12" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" VerticalOptions="Center"/></Grid>
                     <VerticalStackLayout x:Name="OpenTabsList" Spacing="10" />
                 </VerticalStackLayout>
-                <VerticalStackLayout Spacing="12"><Label Text="Gastos por estabelecimento" FontSize="19" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource TextLight}, Dark={StaticResource TextDark}}"/><VerticalStackLayout x:Name="EstablishmentsList" Spacing="10"/></VerticalStackLayout>
-                <VerticalStackLayout Spacing="12"><Label Text="Divisão por pessoa" FontSize="19" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource TextLight}, Dark={StaticResource TextDark}}"/><VerticalStackLayout x:Name="PeopleSummaryList" Spacing="10"/></VerticalStackLayout>
-                <Grid ColumnDefinitions="*,Auto"><Label Text="Histórico" FontSize="19" FontAttributes="Bold" TextColor="{AppThemeBinding Light={StaticResource TextLight}, Dark={StaticResource TextDark}}" VerticalOptions="Center"/><Label Text="Toque para abrir" FontSize="11" TextColor="{AppThemeBinding Light={StaticResource MutedLight}, Dark={StaticResource MutedDark}}" VerticalOptions="Center" Grid.Column="1"/></Grid>
+                <VerticalStackLayout Spacing="12"><Label Text="Gastos por estabelecimento" FontSize="19" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}"/><VerticalStackLayout x:Name="EstablishmentsList" Spacing="10"/></VerticalStackLayout>
+                <VerticalStackLayout Spacing="12"><Label Text="Divisão por pessoa" FontSize="19" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}"/><VerticalStackLayout x:Name="PeopleSummaryList" Spacing="10"/></VerticalStackLayout>
+                <Grid ColumnDefinitions="*,Auto"><Label Text="Histórico" FontSize="19" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}" VerticalOptions="Center"/><Label Text="Toque para abrir" FontSize="11" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" VerticalOptions="Center" Grid.Column="1"/></Grid>
                 <VerticalStackLayout x:Name="TabsList" Spacing="10"/>
-                <Border x:Name="EmptyLabel" Padding="24" BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}" StrokeThickness="0" StrokeShape="RoundRectangle 20"><Label Text="Nenhuma comanda registrada. Crie uma para começar." FontSize="14" HorizontalTextAlignment="Center" TextColor="{AppThemeBinding Light={StaticResource MutedLight}, Dark={StaticResource MutedDark}}"/></Border>
+                <Border x:Name="EmptyLabel" Padding="24" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#151C2E}" StrokeThickness="0" StrokeShape="RoundRectangle 20"><Label Text="Nenhuma comanda registrada. Crie uma para começar." FontSize="14" HorizontalTextAlignment="Center" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}"/></Border>
             </VerticalStackLayout>
         </ScrollView>
     </Grid>
