@@ -40,7 +40,7 @@ internal sealed class TabPage : ContentPage
         titleBlock.Children.Add(new Label { Text = $"{_tab.Participants.Count(person => person.IsActive)} pessoas ativas · {(_tab.IsClosed ? "Encerrada" : "Em andamento")}", FontSize = 13, TextColor = MutedColor });
         var header = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 12 };
         header.Add(titleBlock, 0, 0);
-        var backButton = new Button { Text = "← Voltar", CornerRadius = 12, Padding = new Thickness(12, 8), VerticalOptions = LayoutOptions.Center };
+        var backButton = new Button { Text = "←", FontSize = 25, WidthRequest = 48, HeightRequest = 48, BackgroundColor = Colors.Transparent, TextColor = ForegroundColor, Padding = new Thickness(0, 0, 10, 4), VerticalOptions = LayoutOptions.Center };
         backButton.Clicked += async (_, _) => await Navigation.PopModalAsync();
         header.Add(backButton, 1, 0);
 
@@ -232,32 +232,13 @@ internal sealed class TabPage : ContentPage
     private async Task AddUnitForSelectedPeopleAsync(OrderItemSnapshot item)
     {
         var activeParticipants = _tab.Participants.Where(person => person.IsActive).ToArray();
-        var selectedIds = activeParticipants.Select(person => person.Id).ToHashSet();
-        while (true)
-        {
-            var options = activeParticipants
-                .Select(person => $"{(selectedIds.Contains(person.Id) ? "☑" : "☐")} {person.Name}")
-                .Append("Adicionar 1 unidade")
-                .ToArray();
-            var choice = await DisplayActionSheetAsync($"Quem divide a próxima unidade de {item.Description}?", "Cancelar", null, options);
-            if (choice is null || choice == "Cancelar") return;
-            if (choice == "Adicionar 1 unidade")
-            {
-                if (selectedIds.Count == 0)
-                {
-                    await DisplayAlertAsync("Selecione alguém", "A unidade precisa ter ao menos uma pessoa.", "Entendi");
-                    continue;
-                }
+        var selectedIds = await ParticipantPickerPage.ShowAsync(Navigation,
+            $"Quem divide a próxima unidade de {item.Description}?", activeParticipants);
+        if (selectedIds is null) return;
 
-                await _service.AddItemAsync(_tabId, item.Description, item.UnitPrice, 1, selectedIds.ToArray());
-                await ReloadAsync();
-                await _refreshDashboard();
-                return;
-            }
-
-            var person = activeParticipants.FirstOrDefault(person => choice.EndsWith(person.Name, StringComparison.Ordinal));
-            if (person is not null && !selectedIds.Add(person.Id)) selectedIds.Remove(person.Id);
-        }
+        await _service.AddItemAsync(_tabId, item.Description, item.UnitPrice, 1, selectedIds);
+        await ReloadAsync();
+        await _refreshDashboard();
     }
 
     private async Task AddUnitForCurrentGroupAsync(OrderItemSnapshot item)
@@ -280,8 +261,8 @@ internal sealed class TabPage : ContentPage
 
     private async Task EditUnitPriceAsync(OrderItemSnapshot item)
     {
-        var input = await DisplayPromptAsync("Editar preço", $"Preço unitário de {item.Description}", "Salvar", "Cancelar",
-            item.UnitPrice.ToString("0.00", System.Globalization.CultureInfo.GetCultureInfo("pt-BR")), keyboard: Keyboard.Numeric);
+        var input = await EntryPromptPage.ShowAsync(Navigation, "Editar preço", $"Preço unitário de {item.Description}.", "Salvar",
+            "0,00", item.UnitPrice.ToString("0.00", System.Globalization.CultureInfo.GetCultureInfo("pt-BR")), Keyboard.Numeric);
         if (string.IsNullOrWhiteSpace(input)) return;
         if (!MoneyInputParser.TryParse(input, out var price) || price < 0)
         {

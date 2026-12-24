@@ -79,9 +79,9 @@ public partial class MainPage : ContentPage
 
     private async void OnCreateTabClicked(object? sender, EventArgs e)
     {
-        var establishment = await DisplayPromptAsync("Nova comanda", "Nome do estabelecimento", "Continuar", "Cancelar", "Ex.: Lanchonete Central");
+        var establishment = await EntryPromptPage.ShowAsync(Navigation, "Nova comanda", "Qual estabelecimento vamos registrar?", "Continuar", "Ex.: Lanchonete Central");
         if (string.IsNullOrWhiteSpace(establishment)) return;
-        var peopleText = await DisplayPromptAsync("Pessoas na mesa", "Informe os nomes separados por vírgula", "Criar", "Cancelar", "Ex.: Ana, Bruno, Caio");
+        var peopleText = await EntryPromptPage.ShowAsync(Navigation, "Pessoas na mesa", "Separe os nomes por vírgula.", "Criar comanda", "Ex.: Ana, Bruno, Caio");
         if (string.IsNullOrWhiteSpace(peopleText)) return;
 
         try
@@ -104,15 +104,15 @@ public partial class MainPage : ContentPage
 
     private async Task AddItemAsync(TabSnapshot tab)
     {
-        var description = await DisplayPromptAsync("Novo item", "Descrição do lançamento", "Continuar", "Cancelar", "Ex.: Cerveja");
+        var description = await EntryPromptPage.ShowAsync(Navigation, "Novo item", "O que foi consumido?", "Continuar", "Ex.: Cerveja");
         if (string.IsNullOrWhiteSpace(description)) return;
-        var priceText = await DisplayPromptAsync("Preço unitário", "Valor de uma unidade", "Continuar", "Cancelar", "0,00", keyboard: Keyboard.Numeric);
+        var priceText = await EntryPromptPage.ShowAsync(Navigation, "Preço unitário", "Informe o valor de uma unidade.", "Continuar", "0,00", keyboard: Keyboard.Numeric);
         if (!MoneyInputParser.TryParse(priceText, out var price) || price < 0)
         {
             await DisplayAlertAsync("Valor inválido", "Informe um preço igual ou maior que zero.", "Entendi");
             return;
         }
-        var quantityText = await DisplayPromptAsync("Quantidade", "Unidades lançadas", "Adicionar", "Cancelar", "1", keyboard: Keyboard.Numeric);
+        var quantityText = await EntryPromptPage.ShowAsync(Navigation, "Quantidade", "Quantas unidades foram lançadas?", "Adicionar item", "1", "1", Keyboard.Numeric);
         if (!int.TryParse(quantityText, out var quantity) || quantity <= 0)
         {
             await DisplayAlertAsync("Quantidade inválida", "Informe um número maior que zero.", "Entendi");
@@ -128,7 +128,7 @@ public partial class MainPage : ContentPage
 
     private async Task AddParticipantAsync(TabSnapshot tab)
     {
-        var name = await DisplayPromptAsync("Adicionar pessoa", "Nome da pessoa que chegou", "Adicionar", "Cancelar", "Ex.: Marina");
+        var name = await EntryPromptPage.ShowAsync(Navigation, "Adicionar pessoa", "Qual é o nome de quem chegou?", "Adicionar pessoa", "Ex.: Marina");
         if (string.IsNullOrWhiteSpace(name)) return;
 
         try
@@ -145,23 +145,7 @@ public partial class MainPage : ContentPage
     private async Task<IReadOnlyCollection<Guid>?> SelectParticipantsAsync(IReadOnlyCollection<ParticipantSnapshot> participants)
     {
         // Por padrão, o pedido é compartilhado por toda a mesa; desmarque exceções como quem não bebeu.
-        var selected = participants.Select(person => person.Id).ToHashSet();
-        while (true)
-        {
-            var options = participants.Select(person => $"{(selected.Contains(person.Id) ? "☑" : "☐")} {person.Name}")
-                .Append("Confirmar seleção").ToArray();
-            var choice = await DisplayActionSheetAsync("Quem consumiu este item?", "Cancelar", null, options);
-            if (choice == "Cancelar" || choice is null) return null;
-            if (choice == "Confirmar seleção")
-            {
-                if (selected.Count > 0) return selected.ToArray();
-                await DisplayAlertAsync("Selecione alguém", "O item precisa ter ao menos uma pessoa.", "Entendi");
-                continue;
-            }
-
-            var person = participants.FirstOrDefault(person => choice.EndsWith(person.Name, StringComparison.Ordinal));
-            if (person is not null && !selected.Add(person.Id)) selected.Remove(person.Id);
-        }
+        return await ParticipantPickerPage.ShowAsync(Navigation, "Quem consumiu este item?", participants);
     }
 
     private async Task CloseTabAsync(TabSnapshot tab)
@@ -219,8 +203,8 @@ public partial class MainPage : ContentPage
 
     private async Task EditItemPriceAsync(Guid tabId, OrderItemSnapshot item)
     {
-        var value = await DisplayPromptAsync("Editar preço", $"Preço unitário de {item.Description}", "Salvar", "Cancelar",
-            item.UnitPrice.ToString("0.00", CultureInfo.GetCultureInfo("pt-BR")), keyboard: Keyboard.Numeric);
+        var value = await EntryPromptPage.ShowAsync(Navigation, "Editar preço", $"Preço unitário de {item.Description}.", "Salvar",
+            "0,00", item.UnitPrice.ToString("0.00", CultureInfo.GetCultureInfo("pt-BR")), Keyboard.Numeric);
         if (string.IsNullOrWhiteSpace(value)) return;
         if (!MoneyInputParser.TryParse(value, out var price) || price < 0)
         {

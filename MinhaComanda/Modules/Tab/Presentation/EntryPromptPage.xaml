@@ -1,0 +1,33 @@
+<ContentPage x:Class="MinhaComanda.EntryPromptPage"
+             xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             BackgroundColor="{AppThemeBinding Light=#F5F7FB, Dark=#0B1020}"
+             Shell.NavBarIsVisible="False">
+    <Grid RowDefinitions="*,Auto">
+        <ScrollView>
+            <VerticalStackLayout Padding="24,28,24,16" Spacing="18">
+                <Grid ColumnDefinitions="Auto,*">
+                    <Button Text="←" Clicked="OnBackClicked" FontSize="27" Padding="0,0,12,4" WidthRequest="48" HeightRequest="48"
+                            BackgroundColor="Transparent" TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}" HorizontalOptions="Start" />
+                    <Label x:Name="PageTitle" Grid.Column="1" FontSize="22" FontAttributes="Bold"
+                           TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}" VerticalTextAlignment="Center" />
+                </Grid>
+                <Label x:Name="PageMessage" FontSize="14" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" />
+                <Border Padding="16,8" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#151C2E}"
+                        Stroke="{AppThemeBinding Light=#D7DEEA, Dark=#303A52}" StrokeThickness="1"
+                        StrokeShape="RoundRectangle 16">
+                    <Entry x:Name="InputEntry" FontSize="17" BackgroundColor="Transparent"
+                           TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}"
+                           PlaceholderColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}"
+                           ClearButtonVisibility="WhileEditing" ReturnType="Done" Completed="OnEntryCompleted" />
+                </Border>
+            </VerticalStackLayout>
+        </ScrollView>
+        <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="12" Padding="24,12,24,24" VerticalOptions="End">
+            <Button Text="Cancelar" Clicked="OnCancelClicked" BackgroundColor="Transparent"
+                    TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" CornerRadius="14" Padding="18,13" />
+            <Button x:Name="AcceptButton" Grid.Column="1" Clicked="OnAcceptClicked"
+                    BackgroundColor="#4F46E5" TextColor="White" CornerRadius="14" Padding="22,13" FontAttributes="Bold" />
+        </Grid>
+    </Grid>
+</ContentPage>
