@@ -8,12 +8,20 @@ namespace MinhaComanda;
 public partial class MainPage : ContentPage
 {
     private readonly TabService _tabs;
+    private readonly GetDashboardReport _dashboard;
+    private bool _pageLoaded;
+    private int _periodIndex;
+    private int _refreshVersion;
+    private bool _showFullHistory;
     private AppTheme _selectedTheme = AppTheme.Unspecified;
 
-    public MainPage(TabService tabs)
+    public MainPage(TabService tabs, GetDashboardReport dashboard)
     {
         InitializeComponent();
         _tabs = tabs;
+        _dashboard = dashboard;
+        PeriodPicker.ItemsSource = new[] { "Este mês", "Mês anterior", "Últimos 30 dias", "Todo o período" };
+        PeriodPicker.SelectedIndex = 0;
         AppVersionLabel.Text = $"Versão {AppInfo.Current.VersionString}";
         ThemeButton.Text = Preferences.Default.Get("user-app-theme", "Auto");
         _selectedTheme = ThemeButton.Text switch
@@ -38,6 +46,7 @@ public partial class MainPage : ContentPage
     {
         try
         {
+            _pageLoaded = true;
             await RefreshAsync();
         }
         catch (Exception exception)
@@ -49,12 +58,24 @@ public partial class MainPage : ContentPage
 
     private async Task RefreshAsync()
     {
+        var version = ++_refreshVersion;
         var allTabs = await _tabs.GetAllAsync();
-        var dashboard = await _tabs.GetDashboardAsync();
+        var today = DateOnly.FromDateTime(DateTime.Now);
+        var period = _periodIndex switch
+        {
+            1 => DashboardPeriod.PreviousMonth(today),
+            2 => new DashboardPeriod(today.AddDays(-29), today),
+            3 => new DashboardPeriod(null, null),
+            _ => DashboardPeriod.CurrentMonth(today)
+        };
+        var dashboard = await _dashboard.ExecuteAsync(period, TimeZoneInfo.Local);
+        if (version != _refreshVersion) return;
         TotalSpentLabel.Text = FormatCurrency(dashboard.TotalSpent);
         TabCountLabel.Text = dashboard.TabCount.ToString(CultureInfo.GetCultureInfo("pt-BR"));
-        OpenCountLabel.Text = dashboard.OpenTabCount == 1 ? "1 aberta" : $"{dashboard.OpenTabCount} abertas";
+        var openCount = allTabs.Count(tab => !tab.IsClosed);
+        OpenCountLabel.Text = openCount == 1 ? "1 aberta agora" : $"{openCount} abertas agora";
         AverageLabel.Text = FormatCurrency(dashboard.AveragePerTab);
+        RenderTrend(dashboard);
         EmptyLabel.IsVisible = allTabs.Count == 0;
         var openTabs = allTabs.Where(tab => !tab.IsClosed).OrderByDescending(tab => tab.ArrivedAt).ToArray();
         OpenTabsSection.IsVisible = openTabs.Length > 0;
@@ -74,8 +95,66 @@ public partial class MainPage : ContentPage
             allTabs.OrderByDescending(tab => tab.ArrivedAt).Select(CreateTabPeopleSummary).ToArray());
 
         TabsList.Children.Clear();
-        foreach (var tab in allTabs.Where(tab => tab.IsClosed).OrderByDescending(tab => tab.ArrivedAt))
+        var tabsById = allTabs.ToDictionary(tab => tab.Id);
+        var history = _showFullHistory
+            ? allTabs.Where(tab => tab.IsClosed).OrderByDescending(tab => tab.ClosedAt)
+            : dashboard.Recent.Where(recent => tabsById.ContainsKey(recent.Id)).Select(recent => tabsById[recent.Id]);
+        foreach (var tab in history)
             TabsList.Children.Add(CreateTabCard(tab));
+
+        HistoryButton.IsVisible = allTabs.Any(tab => tab.IsClosed);
+        HistoryButton.Text = _showFullHistory ? "Mostrar recentes do período" : "Ver histórico completo";
+        PeriodEmptyLabel.IsVisible = !_showFullHistory && dashboard.TabCount == 0;
+
+    }
+
+    private async void OnHistoryClicked(object? sender, EventArgs e)
+    {
+        _showFullHistory = !_showFullHistory;
+        await RefreshAsync();
+    }
+
+    private async void OnPeriodChanged(object? sender, EventArgs e)
+    {
+        if (PeriodPicker.SelectedIndex < 0) return;
+        _periodIndex = PeriodPicker.SelectedIndex;
+        _showFullHistory = false;
+        if (!_pageLoaded) return;
+
+        try
+        {
+            await RefreshAsync();
+        }
+        catch (Exception exception)
+        {
+            Debug.WriteLine($"Falha ao atualizar o período: {exception}");
+            await DisplayAlertAsync("Não foi possível atualizar", exception.Message, "Fechar");
+        }
+    }
+
+    private void RenderTrend(DashboardReport report)
+    {
+        TrendSection.IsVisible = report.Trend.Count > 0;
+        TrendHint.Text = report.MonthlyTrend ? "Totais por mês" : "Totais por dia";
+        TrendList.Children.Clear();
+        var maximum = report.Trend.Count == 0 ? 0m : report.Trend.Max(point => point.Total);
+        foreach (var point in report.Trend)
+        {
+            var row = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
+            row.Add(new Label
+            {
+                Text = point.Date.ToString(report.MonthlyTrend ? "MM/yyyy" : "dd/MM/yyyy", CultureInfo.GetCultureInfo("pt-BR")),
+                TextColor = MutedColor, FontSize = 12
+            }, 0, 0);
+            row.Add(new Label { Text = FormatCurrency(point.Total), TextColor = ForegroundColor, FontSize = 13 }, 1, 0);
+            var bar = new ProgressBar
+            {
+                Progress = maximum == 0 ? 0 : (double)(point.Total / maximum),
+                ProgressColor = AccentColor
+            };
+            SemanticProperties.SetDescription(bar, $"Gasto: {FormatCurrency(point.Total)}");
+            TrendList.Children.Add(new VerticalStackLayout { Spacing = 4, Children = { row, bar } });
+        }
     }
 
     private async void OnCreateTabClicked(object? sender, EventArgs e)

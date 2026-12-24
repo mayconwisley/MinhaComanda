@@ -13,12 +13,19 @@
         </Grid>
         <ScrollView Grid.Row="1">
             <VerticalStackLayout Padding="20,22,20,36" Spacing="22">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Período dos indicadores" FontSize="13" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" />
+                    <Picker x:Name="PeriodPicker" Title="Selecionar período" SelectedIndexChanged="OnPeriodChanged"
+                            SemanticProperties.Description="Período dos indicadores de comandas encerradas" />
+                    <Label Text="Indicadores calculados pela data de encerramento." FontSize="11"
+                           TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" />
+                </VerticalStackLayout>
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                     <Border Padding="17" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#151C2E}" StrokeThickness="0" StrokeShape="RoundRectangle 20">
                         <VerticalStackLayout Spacing="8"><Label Text="TOTAL GASTO" FontSize="10" CharacterSpacing="1.2" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}"/><Label x:Name="TotalSpentLabel" Text="R$ 0,00" FontSize="22" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}"/></VerticalStackLayout>
                     </Border>
                     <Border Grid.Column="1" Padding="17" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#151C2E}" StrokeThickness="0" StrokeShape="RoundRectangle 20">
-                        <VerticalStackLayout Spacing="8"><Label Text="COMANDAS" FontSize="10" CharacterSpacing="1.2" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}"/><Label x:Name="TabCountLabel" Text="0" FontSize="22" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}"/><Label x:Name="OpenCountLabel" Text="0 abertas" FontSize="12" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}"/></VerticalStackLayout>
+                        <VerticalStackLayout Spacing="8"><Label Text="COMANDAS ENCERRADAS" FontSize="10" CharacterSpacing="1.2" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}"/><Label x:Name="TabCountLabel" Text="0" FontSize="22" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}"/><Label x:Name="OpenCountLabel" Text="0 abertas" FontSize="12" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}"/></VerticalStackLayout>
                     </Border>
                 </Grid>
                 <Border Padding="18" BackgroundColor="{AppThemeBinding Light=#EEF2FF, Dark=#252B49}" StrokeThickness="0" StrokeShape="RoundRectangle 20">
@@ -32,9 +39,15 @@
                     <Grid ColumnDefinitions="*,Auto"><Label Text="Em andamento" FontSize="19" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level2"/><Label x:Name="OpenTabsHintLabel" Grid.Column="1" FontSize="12" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" VerticalOptions="Center"/></Grid>
                     <VerticalStackLayout x:Name="OpenTabsList" Spacing="10" />
                 </VerticalStackLayout>
+                <VerticalStackLayout x:Name="TrendSection" Spacing="10">
+                    <Label Text="Evolução de gastos" FontSize="19" FontAttributes="Bold"
+                           TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}" />
+                    <Label x:Name="TrendHint" FontSize="12" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" />
+                    <VerticalStackLayout x:Name="TrendList" Spacing="10" />
+                </VerticalStackLayout>
                 <VerticalStackLayout Spacing="12"><Label Text="Gastos por estabelecimento" FontSize="19" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}" SemanticProperties.HeadingLevel="Level2"/><VerticalStackLayout x:Name="EstablishmentsList" Spacing="10"/></VerticalStackLayout>
                 <VerticalStackLayout Spacing="12">
-                    <Label Text="Divisão por pessoa" FontSize="19" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}" SemanticProperties.HeadingLevel="Level2" />
+                    <Label Text="Divisão por pessoa - todas as comandas" FontSize="19" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}" SemanticProperties.HeadingLevel="Level2" />
                     <VerticalStackLayout x:Name="PeopleSummaryList" Spacing="10">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate>
@@ -97,8 +110,12 @@
                         </BindableLayout.ItemTemplate>
                     </VerticalStackLayout>
                 </VerticalStackLayout>
-                <Grid ColumnDefinitions="*,Auto"><Label Text="Histórico" FontSize="19" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level2"/><Label Text="Use o botão Abrir comanda para ver os detalhes" FontSize="11" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" VerticalOptions="Center" Grid.Column="1"/></Grid>
+                <Grid ColumnDefinitions="*,Auto"><Label Text="Comandas recentes" FontSize="19" FontAttributes="Bold" TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}" VerticalOptions="Center" SemanticProperties.HeadingLevel="Level2"/><Label Text="Até 5 no período" FontSize="11" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" VerticalOptions="Center" Grid.Column="1"/></Grid>
                 <VerticalStackLayout x:Name="TabsList" Spacing="10"/>
+                <Button x:Name="HistoryButton" Text="Ver histórico completo" Clicked="OnHistoryClicked"
+                        BackgroundColor="Transparent" SemanticProperties.Description="Alternar histórico completo de comandas encerradas" />
+                <Label x:Name="PeriodEmptyLabel" Text="Nenhuma comanda encerrada neste período." IsVisible="False"
+                       TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" />
                 <Border x:Name="EmptyLabel" Padding="24" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#151C2E}" StrokeThickness="0" StrokeShape="RoundRectangle 20"><Label Text="Nenhuma comanda registrada. Crie uma para começar." FontSize="14" HorizontalTextAlignment="Center" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}"/></Border>
                 <VerticalStackLayout Padding="0,10,0,4" Spacing="4" HorizontalOptions="Center">
                     <Button Text="Política de privacidade" Clicked="OnPrivacyPolicyClicked"

@@ -59,7 +59,9 @@ Os valores são apresentados em reais. Quando a divisão gera frações de centa
 
 Toque em **Fechar** e confirme para registrar o horário de encerramento. Comandas encerradas ficam disponíveis no histórico e não podem ser alteradas pelo fluxo normal do aplicativo.
 
-Na tela inicial, o painel apresenta os totais gerais, número de comandas, comandas em andamento e média por comanda. Também há resumos por estabelecimento e por pessoa. Toque em **Abrir comanda** para ver os detalhes de uma entrada do histórico.
+Na tela inicial, selecione o período dos indicadores. As opções são este mês, mês anterior, últimos 30 dias e todo o período. O painel considera a data local de encerramento das comandas para calcular o total gasto, a quantidade, a média, a evolução de gastos e o ranking de estabelecimentos. A quantidade de abertas agora e a seção de comandas em andamento são globais.
+
+A evolução é agrupada por dia ou, quando os registros abrangem mais de 31 dias, por mês. As cinco comandas encerradas mais recentes do período aparecem abaixo. Use **Ver histórico completo** para consultar todas as encerradas e **Abrir comanda** para ver os detalhes. A divisão por pessoa continua exibindo todas as comandas.
 
 ## Alterar o tema
 

@@ -18,6 +18,7 @@ namespace MinhaComanda
 				});
 			builder.Services.AddSingleton<ITabRepository, JsonTabRepository>();
 			builder.Services.AddSingleton<TabService>();
+			builder.Services.AddSingleton<GetDashboardReport>();
 			builder.Services.AddSingleton<MainPage>();
 			builder.Services.AddTransient<PrivacyPolicyPage>();
 			builder.Services.AddSingleton<AppShell>();
