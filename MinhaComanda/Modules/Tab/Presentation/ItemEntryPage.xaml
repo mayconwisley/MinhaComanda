@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage x:Class="MinhaComanda.ItemEntryPage"
+             xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             BackgroundColor="{AppThemeBinding Light=#F5F7FB, Dark=#0B1020}"
+             SafeAreaEdges="All"
+             Shell.NavBarIsVisible="False">
+    <Grid RowDefinitions="*,Auto">
+        <ScrollView>
+            <VerticalStackLayout Padding="22,20,22,16" Spacing="18">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <Button Text="←" Clicked="OnBackClicked" FontSize="32" Padding="0"
+                            WidthRequest="48" HeightRequest="48" BackgroundColor="Transparent"
+                            TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}"
+                            SemanticProperties.Description="Voltar e cancelar o cadastro do item." />
+                    <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
+                        <Label Text="Novo item" FontSize="22" FontAttributes="Bold"
+                               TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}"
+                               SemanticProperties.HeadingLevel="Level1" />
+                        <Label Text="Informe os detalhes antes de escolher quem consumiu."
+                               FontSize="13" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" />
+                    </VerticalStackLayout>
+                </Grid>
+
+                <Border Padding="18" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#151C2E}"
+                        Stroke="{AppThemeBinding Light=#D7DEEA, Dark=#303A52}" StrokeThickness="1"
+                        StrokeShape="RoundRectangle 20">
+                    <VerticalStackLayout Spacing="16">
+                        <VerticalStackLayout Spacing="7">
+                            <Label Text="Descrição" FontSize="13" FontAttributes="Bold"
+                                   TextColor="{AppThemeBinding Light=#334155, Dark=#CBD5E1}" />
+                            <Border Padding="13,2" BackgroundColor="{AppThemeBinding Light=#F8FAFC, Dark=#1B2438}"
+                                    Stroke="{AppThemeBinding Light=#E2E8F0, Dark=#303A52}" StrokeThickness="1"
+                                    StrokeShape="RoundRectangle 13">
+                                <Entry x:Name="DescriptionEntry" Placeholder="Ex.: Cerveja"
+                                       FontSize="16" ReturnType="Next" Completed="OnDescriptionCompleted"
+                                       ClearButtonVisibility="WhileEditing"
+                                       TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}"
+                                       PlaceholderColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}"
+                                       SemanticProperties.Description="Descrição do item" />
+                            </Border>
+                        </VerticalStackLayout>
+
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                            <VerticalStackLayout Spacing="7">
+                                <Label Text="Preço por unidade" FontSize="13" FontAttributes="Bold"
+                                       TextColor="{AppThemeBinding Light=#334155, Dark=#CBD5E1}" />
+                                <Border Padding="13,2" BackgroundColor="{AppThemeBinding Light=#F8FAFC, Dark=#1B2438}"
+                                        Stroke="{AppThemeBinding Light=#E2E8F0, Dark=#303A52}" StrokeThickness="1"
+                                        StrokeShape="RoundRectangle 13">
+                                    <Entry x:Name="PriceEntry" Text="0,00" Keyboard="Numeric"
+                                           FontSize="16" ReturnType="Next" Completed="OnPriceCompleted"
+                                           TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}"
+                                           SemanticProperties.Description="Preço de uma unidade, em reais." />
+                                </Border>
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Column="1" Spacing="7">
+                                <Label Text="Quantidade" FontSize="13" FontAttributes="Bold"
+                                       TextColor="{AppThemeBinding Light=#334155, Dark=#CBD5E1}" />
+                                <Border Padding="13,2" BackgroundColor="{AppThemeBinding Light=#F8FAFC, Dark=#1B2438}"
+                                        Stroke="{AppThemeBinding Light=#E2E8F0, Dark=#303A52}" StrokeThickness="1"
+                                        StrokeShape="RoundRectangle 13">
+                                    <Entry x:Name="QuantityEntry" Text="1" Keyboard="Numeric"
+                                           FontSize="16" ReturnType="Done" Completed="OnQuantityCompleted"
+                                           TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}"
+                                           SemanticProperties.Description="Quantidade de unidades." />
+                                </Border>
+                            </VerticalStackLayout>
+                        </Grid>
+
+                        <Border Padding="13,11" BackgroundColor="{AppThemeBinding Light=#EEF2FF, Dark=#252B49}"
+                                StrokeThickness="0" StrokeShape="RoundRectangle 14">
+                            <Label Text="A divisão entre as pessoas será definida na próxima tela."
+                                   FontSize="12" TextColor="{AppThemeBinding Light=#4338CA, Dark=#C7D2FE}" />
+                        </Border>
+                        <Label x:Name="ValidationMessage" IsVisible="False" FontSize="13"
+                               TextColor="{AppThemeBinding Light=#B45309, Dark=#FBBF24}" />
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="10"
+              Padding="20,10,20,16" BackgroundColor="{AppThemeBinding Light=#F5F7FB, Dark=#0B1020}">
+            <Button Text="Cancelar" Clicked="OnCancelClicked" CornerRadius="14"
+                    Padding="14,13" BackgroundColor="{AppThemeBinding Light=#EEF2FF, Dark=#252B49}"
+                    TextColor="{AppThemeBinding Light=#4338CA, Dark=#C7D2FE}"
+                    SemanticProperties.Description="Cancelar o cadastro do item." />
+            <Button Grid.Column="1" Text="Escolher pessoas" Clicked="OnContinueClicked"
+                    CornerRadius="14" Padding="14,13" BackgroundColor="#4F46E5"
+                    TextColor="White" FontAttributes="Bold"
+                    SemanticProperties.Description="Validar os dados e escolher quem consumiu o item." />
+        </Grid>
+    </Grid>
+</ContentPage>

@@ -76,6 +76,31 @@ public sealed class TabService(ITabRepository repository)
         }, cancellationToken);
     }
 
+    public async Task UpdateItemDescriptionAsync(Guid tabId, IReadOnlyCollection<Guid> itemIds, string? description, CancellationToken cancellationToken = default)
+    {
+        var normalizedDescription = description?.Trim();
+        if (string.IsNullOrWhiteSpace(normalizedDescription))
+            throw new ArgumentException("Informe o nome do item.", nameof(description));
+
+        var ids = itemIds.Where(id => id != Guid.Empty).Distinct().ToArray();
+        if (ids.Length == 0)
+            throw new ArgumentException("Selecione ao menos um item para editar.", nameof(itemIds));
+
+        var tab = await GetRequiredTabAsync(tabId, cancellationToken);
+        if (tab.IsClosed) throw new InvalidOperationException("Não é possível alterar uma comanda encerrada.");
+
+        var selectedItems = tab.Items.Where(item => ids.Contains(item.Id)).ToArray();
+        if (selectedItems.Length != ids.Length)
+            throw new InvalidOperationException("Item não encontrado.");
+
+        await repository.SaveAsync(tab with
+        {
+            Items = tab.Items.Select(item => ids.Contains(item.Id)
+                ? item with { Description = normalizedDescription }
+                : item).ToArray()
+        }, cancellationToken);
+    }
+
     public async Task<TabSnapshot> AddParticipantAsync(Guid id, string name, CancellationToken cancellationToken = default)
     {
         var tab = await GetRequiredTabAsync(id, cancellationToken);

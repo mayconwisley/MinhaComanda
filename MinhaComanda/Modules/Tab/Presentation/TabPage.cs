@@ -106,6 +106,22 @@ internal sealed class TabPage : ContentPage
         return button;
     }
 
+    private Button ItemActionButton(string text, string description)
+    {
+        var button = new Button
+        {
+            Text = text,
+            FontSize = 11,
+            Padding = new Thickness(5, 7),
+            MinimumWidthRequest = 0,
+            CornerRadius = 12,
+            BackgroundColor = SecondaryActionColor,
+            TextColor = AccentColor
+        };
+        SemanticProperties.SetDescription(button, description);
+        return button;
+    }
+
     private void RefreshItems()
     {
         var paidTotal = _tab.IsClosed ? _tab.Total : _tab.Participants.Sum(person => person.SettledAmount);
@@ -176,61 +192,142 @@ internal sealed class TabPage : ContentPage
             var batches = group.ToArray();
             var item = batches[0];
             var totalQuantity = batches.Sum(batch => batch.Quantity);
-            var participantSummary = string.Join(" + ", batches
+            var participantSummary = string.Join(" · ", batches
                 .GroupBy(batch => string.Join(",", batch.ParticipantIds.Order()))
-                .Select(batchGroup => $"{batchGroup.Sum(batch => batch.Quantity)}×{batchGroup.First().ParticipantIds.Count}"));
-            var row = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto) }, ColumnSpacing = 10 };
-            row.Add(new Label { Text = item.Description, FontAttributes = FontAttributes.Bold, FontSize = 15 }, 0, 0);
-            row.Add(new Label { Text = $"{item.UnitPrice.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))} cada · {participantSummary} pessoa(s)", FontSize = 12, TextColor = MutedColor }, 0, 1);
+                .Select(batchGroup =>
+                {
+                    var participantCount = batchGroup.First().ParticipantIds.Count;
+                    var participantLabel = participantCount == 1 ? "pessoa" : "pessoas";
+                    return $"{batchGroup.Sum(batch => batch.Quantity)} un. para {participantCount} {participantLabel}";
+                }));
 
-            var controls = new HorizontalStackLayout { Spacing = 4, VerticalOptions = LayoutOptions.Center };
-            var minus = new Button { Text = "−", WidthRequest = 44, Padding = 0, CornerRadius = 10, IsEnabled = !_tab.IsClosed && totalQuantity > 0 };
-            SemanticProperties.SetDescription(minus, $"Diminuir a quantidade de {item.Description}");
-            SemanticProperties.SetHint(minus, $"Quantidade atual: {totalQuantity}.");
-            var quantity = new Label { Text = totalQuantity.ToString(), WidthRequest = 28, HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center, FontAttributes = FontAttributes.Bold };
-            SemanticProperties.SetDescription(quantity, $"Quantidade de {item.Description}: {totalQuantity}");
-            var plus = new Button { Text = "+", WidthRequest = 44, Padding = 0, CornerRadius = 10, IsEnabled = !_tab.IsClosed };
-            SemanticProperties.SetDescription(plus, $"Aumentar a quantidade de {item.Description}");
-            SemanticProperties.SetHint(plus, "A nova unidade será dividida entre as pessoas ativas.");
-            minus.Clicked += async (_, _) => await RemoveLatestUnitAsync(batches);
-            plus.Clicked += async (_, _) => await AddUnitForCurrentGroupAsync(item);
-            controls.Children.Add(minus);
-            controls.Children.Add(quantity);
-            controls.Children.Add(plus);
-            row.Add(controls, 1, 0);
-            row.Add(new Label { Text = (item.UnitPrice * totalQuantity).ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR")), FontAttributes = FontAttributes.Bold, TextColor = AccentColor, VerticalOptions = LayoutOptions.Center }, 1, 1);
-            var card = new Border { Padding = 14, StrokeThickness = 0, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 17 }, BackgroundColor = CardColor, Content = row };
+            var itemContent = new VerticalStackLayout { Spacing = 12 };
+            var itemHeader = new Grid
+            {
+                ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
+                ColumnSpacing = 10
+            };
+            itemHeader.Add(new Label
+            {
+                Text = item.Description,
+                FontAttributes = FontAttributes.Bold,
+                FontSize = 17,
+                TextColor = ForegroundColor,
+                VerticalTextAlignment = TextAlignment.Center
+            }, 0, 0);
+            itemHeader.Add(new Label
+            {
+                Text = (item.UnitPrice * totalQuantity).ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR")),
+                FontAttributes = FontAttributes.Bold,
+                FontSize = 17,
+                TextColor = AccentColor,
+                HorizontalTextAlignment = TextAlignment.End,
+                VerticalTextAlignment = TextAlignment.Center
+            }, 1, 0);
+            itemContent.Children.Add(itemHeader);
+            itemContent.Children.Add(new Label
+            {
+                Text = $"{item.UnitPrice.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))} por unidade · {participantSummary}",
+                FontSize = 12,
+                LineBreakMode = LineBreakMode.WordWrap,
+                TextColor = MutedColor
+            });
+
+            var quantityControl = new HorizontalStackLayout
+            {
+                Spacing = 4,
+                HorizontalOptions = LayoutOptions.Start,
+                VerticalOptions = LayoutOptions.Center
+            };
             if (!_tab.IsClosed)
             {
-                var addForGroup = new Button
+                var minus = new Button
                 {
-                    Text = "+ Unidade para pessoas...",
-                FontSize = 12,
-                    Padding = new Thickness(10, 5),
-                    CornerRadius = 8,
-                    HorizontalOptions = LayoutOptions.Start,
-                    Margin = new Thickness(0, 8, 0, 0)
+                    Text = "−",
+                    WidthRequest = 40,
+                    HeightRequest = 40,
+                    Padding = 0,
+                    CornerRadius = 12,
+                    BackgroundColor = SecondaryActionColor,
+                    TextColor = AccentColor,
+                    IsEnabled = totalQuantity > 0
                 };
-                SemanticProperties.SetDescription(addForGroup, $"Adicionar unidade de {item.Description} para pessoas selecionadas");
+                SemanticProperties.SetDescription(minus, $"Diminuir a quantidade de {item.Description}");
+                SemanticProperties.SetHint(minus, $"Quantidade atual: {totalQuantity}.");
+                minus.Clicked += async (_, _) => await RemoveLatestUnitAsync(batches);
+                quantityControl.Children.Add(minus);
+            }
+
+            var quantity = new Label
+            {
+                Text = totalQuantity.ToString(),
+                MinimumWidthRequest = 36,
+                HorizontalTextAlignment = TextAlignment.Center,
+                VerticalTextAlignment = TextAlignment.Center,
+                FontAttributes = FontAttributes.Bold,
+                FontSize = 15,
+                TextColor = ForegroundColor
+            };
+            SemanticProperties.SetDescription(quantity, $"Quantidade de {item.Description}: {totalQuantity}");
+            quantityControl.Children.Add(quantity);
+
+            if (!_tab.IsClosed)
+            {
+                var plus = new Button
+                {
+                    Text = "+",
+                    WidthRequest = 40,
+                    HeightRequest = 40,
+                    Padding = 0,
+                    CornerRadius = 12,
+                    BackgroundColor = SecondaryActionColor,
+                    TextColor = AccentColor
+                };
+                SemanticProperties.SetDescription(plus, $"Aumentar a quantidade de {item.Description}");
+                SemanticProperties.SetHint(plus, "A nova unidade será dividida entre as pessoas ativas.");
+                plus.Clicked += async (_, _) => await AddUnitForCurrentGroupAsync(item);
+                quantityControl.Children.Add(plus);
+            }
+            itemContent.Children.Add(quantityControl);
+
+            if (!_tab.IsClosed)
+            {
+                var actions = new Grid
+                {
+                    ColumnDefinitions =
+                    {
+                        new ColumnDefinition(GridLength.Star),
+                        new ColumnDefinition(GridLength.Star),
+                        new ColumnDefinition(GridLength.Star)
+                    },
+                    ColumnSpacing = 6
+                };
+                var editDescriptionButton = ItemActionButton("Editar nome", $"Editar o nome do item {item.Description}");
+                editDescriptionButton.Clicked += async (_, _) => await EditItemDescriptionAsync(batches);
+                actions.Add(editDescriptionButton, 0, 0);
+
+                var editPriceButton = ItemActionButton("Editar preço", $"Editar o preço unitário de {item.Description}");
+                editPriceButton.Clicked += async (_, _) => await EditUnitPriceAsync(item);
+                actions.Add(editPriceButton, 1, 0);
+
+                var addForGroup = ItemActionButton("＋ Unidade", $"Adicionar unidade de {item.Description} para pessoas selecionadas");
                 SemanticProperties.SetHint(addForGroup, "Abre a seleção das pessoas que dividirão esta unidade.");
                 addForGroup.Clicked += async (_, _) => await AddUnitForSelectedPeopleAsync(item);
-                var itemContent = new VerticalStackLayout { Spacing = 0 };
-                itemContent.Children.Add(row);
-                var editPriceButton = new Button
-                {
-                    Text = "Editar preço",
-                    FontSize = 12,
-                    BackgroundColor = Colors.Transparent,
-                    TextColor = AccentColor,
-                    HorizontalOptions = LayoutOptions.Start,
-                    Padding = new Thickness(10, 8)
-                };
-                SemanticProperties.SetDescription(editPriceButton, $"Editar o preço unitário de {item.Description}");
-                editPriceButton.Clicked += async (_, _) => await EditUnitPriceAsync(item);
-                itemContent.Children.Add(editPriceButton);
-                itemContent.Children.Add(addForGroup);
-                card.Content = itemContent;
+                actions.Add(addForGroup, 2, 0);
+                itemContent.Children.Add(actions);
             }
+
+            var card = new Border
+            {
+                Padding = new Thickness(16),
+                Stroke = Application.Current?.RequestedTheme == AppTheme.Dark
+                    ? Color.FromArgb("#28334A")
+                    : Color.FromArgb("#E2E8F0"),
+                StrokeThickness = 1,
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 20 },
+                BackgroundColor = CardColor,
+                Content = itemContent
+            };
             _items.Children.Add(card);
         }
     }
@@ -305,10 +402,28 @@ internal sealed class TabPage : ContentPage
         await _refreshDashboard();
     }
 
+    private async Task EditItemDescriptionAsync(IReadOnlyCollection<OrderItemSnapshot> items)
+    {
+        var item = items.First();
+        var input = await EntryPromptPage.ShowAsync(Navigation, "Editar nome do item",
+            "Atualize a descrição do item.", "Salvar", "Ex.: Cerveja", item.Description);
+        if (input is null) return;
+        if (string.IsNullOrWhiteSpace(input))
+        {
+            await DisplayAlertAsync("Nome inválido", "Informe o nome do item.", "Entendi");
+            return;
+        }
+
+        await _service.UpdateItemDescriptionAsync(_tabId, items.Select(existing => existing.Id).ToArray(), input);
+        await ReloadAsync();
+        await _refreshDashboard();
+    }
+
     private Color ForegroundColor => Application.Current?.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#F1F5F9") : Color.FromArgb("#172033");
     private Color MutedColor => Application.Current?.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#9AA8BF") : Color.FromArgb("#64748B");
     private Color CardColor => Application.Current?.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#151C2E") : Colors.White;
     private Color AccentColor => Application.Current?.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#A5B4FC") : Color.FromArgb("#4F46E5");
+    private Color SecondaryActionColor => Application.Current?.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#252B49") : Color.FromArgb("#EEF2FF");
     private Color BackgroundColorForTheme => Application.Current?.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#0B1020") : Color.FromArgb("#F5F7FB");
 
 }

@@ -105,25 +105,13 @@ public partial class MainPage : ContentPage
 
     private async Task AddItemAsync(TabSnapshot tab)
     {
-        var description = await EntryPromptPage.ShowAsync(Navigation, "Novo item", "O que foi consumido?", "Continuar", "Ex.: Cerveja");
-        if (string.IsNullOrWhiteSpace(description)) return;
-        var priceText = await EntryPromptPage.ShowAsync(Navigation, "Preço unitário", "Informe o valor de uma unidade.", "Continuar", "0,00", keyboard: Keyboard.Numeric);
-        if (!MoneyInputParser.TryParse(priceText, out var price) || price < 0)
-        {
-            await DisplayAlertAsync("Valor inválido", "Informe um preço igual ou maior que zero.", "Entendi");
-            return;
-        }
-        var quantityText = await EntryPromptPage.ShowAsync(Navigation, "Quantidade", "Quantas unidades foram lançadas?", "Adicionar item", "1", "1", Keyboard.Numeric);
-        if (!int.TryParse(quantityText, out var quantity) || quantity <= 0)
-        {
-            await DisplayAlertAsync("Quantidade inválida", "Informe um número maior que zero.", "Entendi");
-            return;
-        }
+        var item = await ItemEntryPage.ShowAsync(Navigation);
+        if (item is null) return;
 
         var participantIds = await SelectParticipantsAsync(tab.Participants.Where(person => person.IsActive).ToArray());
         if (participantIds is null) return;
 
-        await _tabs.AddItemAsync(tab.Id, description, price, quantity, participantIds);
+        await _tabs.AddItemAsync(tab.Id, item.Description, item.UnitPrice, item.Quantity, participantIds);
         await RefreshAsync();
     }
 
