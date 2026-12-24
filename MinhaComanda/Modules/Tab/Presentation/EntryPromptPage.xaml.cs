@@ -1,6 +1,6 @@
 namespace MinhaComanda;
 
-internal partial class EntryPromptPage : ContentPage
+public partial class EntryPromptPage : ContentPage
 {
     private readonly TaskCompletionSource<string?> _completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private bool _isClosing;

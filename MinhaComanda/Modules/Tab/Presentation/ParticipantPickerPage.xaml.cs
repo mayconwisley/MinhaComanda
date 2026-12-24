@@ -5,7 +5,7 @@ using MinhaComanda.Modules.Tab.Domain;
 
 namespace MinhaComanda;
 
-internal partial class ParticipantPickerPage : ContentPage
+public partial class ParticipantPickerPage : ContentPage
 {
     private readonly TaskCompletionSource<IReadOnlyCollection<Guid>?> _completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly IReadOnlyCollection<ParticipantSnapshot> _participants;
