@@ -1,7 +1,7 @@
 <Shell
     x:Class="MinhaComanda.AppShell"
     xmlns:local="clr-namespace:MinhaComanda"
-    Title="MinhaComanda">
+    Title="Minha Comanda">
 
     <ShellContent x:Name="MainShellContent" Title="Home" Route="MainPage" />
 
