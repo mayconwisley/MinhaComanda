@@ -62,9 +62,8 @@ public partial class MainPage : ContentPage
                 FormatCurrency(establishment.Total)));
 
         PeopleSummaryList.Children.Clear();
-        foreach (var person in dashboard.People)
-            PeopleSummaryList.Children.Add(CreateSummaryCard(person.Name,
-                $"Participou de {person.TabCount} comanda{(person.TabCount == 1 ? "" : "s")}", FormatCurrency(person.Total)));
+        foreach (var tab in allTabs.OrderByDescending(tab => tab.ArrivedAt))
+            PeopleSummaryList.Children.Add(CreateTabPeopleSummary(tab));
 
         TabsList.Children.Clear();
         foreach (var tab in allTabs.OrderByDescending(tab => tab.ArrivedAt))
@@ -243,6 +242,40 @@ public partial class MainPage : ContentPage
             Padding = new Thickness(14, 11), StrokeThickness = 0,
             StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 13 },
             BackgroundColor = CardColor, Content = grid
+        };
+    }
+
+    private Border CreateTabPeopleSummary(TabSnapshot tab)
+    {
+        var content = new VerticalStackLayout { Spacing = 8 };
+        var status = tab.IsClosed ? "Encerrada" : "Aberta";
+        content.Children.Add(new Label
+        {
+            Text = $"{tab.EstablishmentName} · {tab.ArrivedAt.ToLocalTime():dd/MM/yyyy} · {status}",
+            FontSize = 13,
+            FontAttributes = FontAttributes.Bold,
+            TextColor = ForegroundColor
+        });
+
+        foreach (var person in tab.Participants.OrderBy(person => person.Name, StringComparer.CurrentCultureIgnoreCase))
+        {
+            var consumed = TabService.CalculateParticipantTotal(tab, person.Id);
+            var remaining = Math.Max(0m, consumed - person.SettledAmount);
+            content.Children.Add(new Label
+            {
+                Text = $"{person.Name}{(person.IsActive ? string.Empty : " · saiu")}  |  Consumo {FormatCurrency(consumed)}  |  Falta {FormatCurrency(remaining)}",
+                FontSize = 11,
+                TextColor = Color.FromArgb("#858C87")
+            });
+        }
+
+        return new Border
+        {
+            Padding = new Thickness(14, 11),
+            StrokeThickness = 0,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 13 },
+            BackgroundColor = CardColor,
+            Content = content
         };
     }
 
