@@ -2,8 +2,25 @@ using MinhaComanda.Modules.Tab.Domain;
 
 namespace MinhaComanda.Modules.Tab.Application;
 
+public enum DashboardPeriodPreset
+{
+    CurrentMonth,
+    PreviousMonth,
+    Last30Days,
+    AllTime
+}
+
 public sealed record DashboardPeriod(DateOnly? Start, DateOnly? End, bool IsCalendarMonth = false)
 {
+    public static DashboardPeriod FromPreset(DashboardPeriodPreset preset, DateOnly today) => preset switch
+    {
+        DashboardPeriodPreset.CurrentMonth => CurrentMonth(today),
+        DashboardPeriodPreset.PreviousMonth => PreviousMonth(today),
+        DashboardPeriodPreset.Last30Days => new(today.AddDays(-29), today),
+        DashboardPeriodPreset.AllTime => new(null, null),
+        _ => throw new ArgumentOutOfRangeException(nameof(preset))
+    };
+
     public static DashboardPeriod CurrentMonth(DateOnly today) =>
         new(new DateOnly(today.Year, today.Month, 1), new DateOnly(today.Year, today.Month, DateTime.DaysInMonth(today.Year, today.Month)), true);
 

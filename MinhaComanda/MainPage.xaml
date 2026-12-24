@@ -15,8 +15,11 @@
             <VerticalStackLayout Padding="20,22,20,36" Spacing="22">
                 <VerticalStackLayout Spacing="6">
                     <Label Text="Período dos indicadores" FontSize="13" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" />
-                    <Picker x:Name="PeriodPicker" Title="Selecionar período" SelectedIndexChanged="OnPeriodChanged"
-                            SemanticProperties.Description="Período dos indicadores de comandas encerradas" />
+                    <Button x:Name="PeriodButton" Text="Este mês  ⌄" Clicked="OnPeriodClicked"
+                            CornerRadius="14" Padding="16,12" HorizontalOptions="Fill"
+                            BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#151C2E}"
+                            TextColor="{AppThemeBinding Light=#4F46E5, Dark=#A5B4FC}"
+                            SemanticProperties.Description="Selecionar período dos indicadores" />
                     <Label Text="Indicadores calculados pela data de encerramento." FontSize="11"
                            TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" />
                 </VerticalStackLayout>

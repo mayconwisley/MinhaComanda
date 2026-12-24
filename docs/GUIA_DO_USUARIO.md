@@ -70,6 +70,8 @@ A evolução é agrupada por dia ou, quando os registros abrangem mais de 31 dia
 - **Gastos por pessoa** soma as parcelas dos itens consumidos nas comandas encerradas do período. Nomes iguais, sem distinção de maiúsculas e minúsculas, são agrupados.
 - **Itens com maior gasto** lista até dez descrições, ordenadas pelo valor total, com quantidade de unidades e número de comandas.
 
+Na tela de seleção de período, escolha um intervalo e toque em **Aplicar período**. Use **Cancelar** ou volte para manter o filtro atual.
+
 ## Alterar o tema
 
 Na tela inicial, toque no controle de tema para alternar entre **Auto**, **Escuro** e **Claro**. A escolha fica salva nas preferências do aplicativo.

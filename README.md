@@ -23,6 +23,8 @@ Dividir uma conta igualmente pode cobrar de alguém por itens que não consumiu.
 
 Os dados não são enviados a um servidor nem sincronizados entre dispositivos. A desinstalação do aplicativo ou a limpeza dos dados do app pode remover as comandas armazenadas.
 
+O período dos indicadores pode ser escolhido em uma tela própria, com confirmação antes de atualizar o painel.
+
 ## Tecnologias
 
 - **C#** com nullable reference types e implicit usings habilitados.

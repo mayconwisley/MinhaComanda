@@ -9,8 +9,7 @@ public partial class MainPage : ContentPage
 {
     private readonly TabService _tabs;
     private readonly GetDashboardReport _dashboard;
-    private bool _pageLoaded;
-    private int _periodIndex;
+    private DashboardPeriodPreset _periodPreset = DashboardPeriodPreset.CurrentMonth;
     private int _refreshVersion;
     private bool _showFullHistory;
     private AppTheme _selectedTheme = AppTheme.Unspecified;
@@ -20,8 +19,6 @@ public partial class MainPage : ContentPage
         InitializeComponent();
         _tabs = tabs;
         _dashboard = dashboard;
-        PeriodPicker.ItemsSource = new[] { "Este mês", "Mês anterior", "Últimos 30 dias", "Todo o período" };
-        PeriodPicker.SelectedIndex = 0;
         AppVersionLabel.Text = $"Versão {AppInfo.Current.VersionString}";
         ThemeButton.Text = Preferences.Default.Get("user-app-theme", "Auto");
         _selectedTheme = ThemeButton.Text switch
@@ -46,7 +43,6 @@ public partial class MainPage : ContentPage
     {
         try
         {
-            _pageLoaded = true;
             await RefreshAsync();
         }
         catch (Exception exception)
@@ -61,13 +57,7 @@ public partial class MainPage : ContentPage
         var version = ++_refreshVersion;
         var allTabs = await _tabs.GetAllAsync();
         var today = DateOnly.FromDateTime(DateTime.Now);
-        var period = _periodIndex switch
-        {
-            1 => DashboardPeriod.PreviousMonth(today),
-            2 => new DashboardPeriod(today.AddDays(-29), today),
-            3 => new DashboardPeriod(null, null),
-            _ => DashboardPeriod.CurrentMonth(today)
-        };
+        var period = DashboardPeriod.FromPreset(_periodPreset, today);
         var dashboard = await _dashboard.ExecuteAsync(period, TimeZoneInfo.Local);
         if (version != _refreshVersion) return;
         TotalSpentLabel.Text = FormatCurrency(dashboard.TotalSpent);
@@ -112,15 +102,15 @@ public partial class MainPage : ContentPage
         await RefreshAsync();
     }
 
-    private async void OnPeriodChanged(object? sender, EventArgs e)
+    private async void OnPeriodClicked(object? sender, EventArgs e)
     {
-        if (PeriodPicker.SelectedIndex < 0) return;
-        _periodIndex = PeriodPicker.SelectedIndex;
-        _showFullHistory = false;
-        if (!_pageLoaded) return;
-
         try
         {
+            var selected = await DashboardPeriodPage.ShowAsync(Navigation, _periodPreset);
+            if (selected is null || selected == _periodPreset) return;
+            _periodPreset = selected.Value;
+            PeriodButton.Text = $"{DashboardPeriodPage.GetTitle(_periodPreset)}  ⌄";
+            _showFullHistory = false;
             await RefreshAsync();
         }
         catch (Exception exception)
