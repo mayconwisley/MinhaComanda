@@ -13,7 +13,9 @@ internal sealed class TabPage : ContentPage
     private readonly Func<TabSnapshot, Task> _closeTab;
     private readonly VerticalStackLayout _items = new() { Spacing = 10 };
     private readonly VerticalStackLayout _people = new() { Spacing = 6 };
-    private readonly Label _totalLabel = new() { FontSize = 20, FontAttributes = FontAttributes.Bold };
+    private readonly Label _grossTotalLabel = new() { FontSize = 13, TextColor = Color.FromArgb("#858C87") };
+    private readonly Label _paidTotalLabel = new() { FontSize = 13, TextColor = Color.FromArgb("#858C87") };
+    private readonly Label _remainingTotalLabel = new() { FontSize = 20, FontAttributes = FontAttributes.Bold };
     private TabSnapshot _tab;
 
     public TabPage(TabSnapshot tab, TabService service, Func<Task> refreshDashboard,
@@ -54,7 +56,9 @@ internal sealed class TabPage : ContentPage
         content.Children.Add(actions);
         content.Children.Add(new Label { Text = "ITENS DA COMANDA", FontSize = 18, FontAttributes = FontAttributes.Bold });
         content.Children.Add(_items);
-        content.Children.Add(_totalLabel);
+        content.Children.Add(_grossTotalLabel);
+        content.Children.Add(_paidTotalLabel);
+        content.Children.Add(_remainingTotalLabel);
         content.Children.Add(new BoxView { HeightRequest = 1, Color = Color.FromArgb("#858C87"), Opacity = 0.3, Margin = new Thickness(0, 4) });
         var peopleHeader = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
         peopleHeader.Add(new Label { Text = "PESSOAS NA MESA", FontSize = 12, CharacterSpacing = 1, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#5E8B68"), VerticalOptions = LayoutOptions.Center }, 0, 0);
@@ -90,7 +94,12 @@ internal sealed class TabPage : ContentPage
 
     private void RefreshItems()
     {
-        _totalLabel.Text = $"Total: {_tab.Total.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))}";
+        var paidTotal = _tab.Participants.Sum(person => person.SettledAmount);
+        var remainingTotal = Math.Max(0m, _tab.Total - paidTotal);
+        var culture = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+        _grossTotalLabel.Text = $"Total geral: {_tab.Total.ToString("C", culture)}";
+        _paidTotalLabel.Text = $"Já pago: {paidTotal.ToString("C", culture)}";
+        _remainingTotalLabel.Text = $"Restante a pagar: {remainingTotal.ToString("C", culture)}";
         _items.Children.Clear();
         _people.Children.Clear();
         foreach (var person in _tab.Participants)
@@ -141,23 +150,33 @@ internal sealed class TabPage : ContentPage
             return;
         }
 
-        foreach (var item in _tab.Items)
+        var itemGroups = _tab.Items
+            .GroupBy(item => (Description: item.Description.Trim().ToUpperInvariant(), item.UnitPrice))
+            .ToArray();
+
+        foreach (var group in itemGroups)
         {
+            var batches = group.ToArray();
+            var item = batches[0];
+            var totalQuantity = batches.Sum(batch => batch.Quantity);
+            var participantSummary = string.Join(" + ", batches
+                .GroupBy(batch => string.Join(",", batch.ParticipantIds.Order()))
+                .Select(batchGroup => $"{batchGroup.Sum(batch => batch.Quantity)}×{batchGroup.First().ParticipantIds.Count}"));
             var row = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto) }, ColumnSpacing = 10 };
             row.Add(new Label { Text = item.Description, FontAttributes = FontAttributes.Bold, FontSize = 15 }, 0, 0);
-            row.Add(new Label { Text = $"{item.UnitPrice.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))} cada · {item.ParticipantIds.Count} pessoa(s)", FontSize = 11, TextColor = Color.FromArgb("#858C87") }, 0, 1);
+            row.Add(new Label { Text = $"{item.UnitPrice.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))} cada · {participantSummary} pessoa(s)", FontSize = 11, TextColor = Color.FromArgb("#858C87") }, 0, 1);
 
             var controls = new HorizontalStackLayout { Spacing = 4, VerticalOptions = LayoutOptions.Center };
-            var minus = new Button { Text = "−", WidthRequest = 42, Padding = 0, CornerRadius = 10, IsEnabled = !_tab.IsClosed && item.Quantity > 0 };
-            var quantity = new Label { Text = item.Quantity.ToString(), WidthRequest = 28, HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center, FontAttributes = FontAttributes.Bold };
+            var minus = new Button { Text = "−", WidthRequest = 42, Padding = 0, CornerRadius = 10, IsEnabled = !_tab.IsClosed && totalQuantity > 0 };
+            var quantity = new Label { Text = totalQuantity.ToString(), WidthRequest = 28, HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center, FontAttributes = FontAttributes.Bold };
             var plus = new Button { Text = "+", WidthRequest = 42, Padding = 0, CornerRadius = 10, IsEnabled = !_tab.IsClosed };
-            minus.Clicked += async (_, _) => await ChangeQuantityAsync(item, item.Quantity - 1);
+            minus.Clicked += async (_, _) => await RemoveLatestUnitAsync(batches);
             plus.Clicked += async (_, _) => await AddUnitForCurrentGroupAsync(item);
             controls.Children.Add(minus);
             controls.Children.Add(quantity);
             controls.Children.Add(plus);
             row.Add(controls, 1, 0);
-            row.Add(new Label { Text = (item.UnitPrice * item.Quantity).ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR")), FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#5E8B68"), VerticalOptions = LayoutOptions.Center }, 1, 1);
+            row.Add(new Label { Text = (item.UnitPrice * totalQuantity).ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR")), FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#5E8B68"), VerticalOptions = LayoutOptions.Center }, 1, 1);
             var card = new Border { Padding = 12, StrokeThickness = 0, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 13 }, BackgroundColor = Application.Current?.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#191E1A") : Colors.White, Content = row };
             if (!_tab.IsClosed)
             {
@@ -182,6 +201,18 @@ internal sealed class TabPage : ContentPage
             }
             _items.Children.Add(card);
         }
+    }
+
+    private async Task RemoveLatestUnitAsync(IReadOnlyCollection<OrderItemSnapshot> batches)
+    {
+        var latest = batches.Last();
+        if (batches.Sum(batch => batch.Quantity) == 1 &&
+            !await DisplayAlertAsync("Remover item", $"Remover {latest.Description} da comanda?", "Remover", "Manter"))
+            return;
+
+        await _service.UpdateItemQuantityAsync(_tabId, latest.Id, latest.Quantity - 1);
+        await ReloadAsync();
+        await _refreshDashboard();
     }
 
     private async Task SettleParticipantAsync(ParticipantSnapshot person, decimal balance)
@@ -280,12 +311,4 @@ internal sealed class TabPage : ContentPage
             System.Globalization.CultureInfo.InvariantCulture, out price);
     }
 
-    private async Task ChangeQuantityAsync(OrderItemSnapshot item, int quantity)
-    {
-        if (quantity == 0 && !await DisplayAlertAsync("Remover item", $"Remover {item.Description} da comanda?", "Remover", "Manter")) return;
-        await _service.UpdateItemQuantityAsync(_tabId, item.Id, quantity);
-        _tab = (await _service.GetAllAsync()).Single(tab => tab.Id == _tabId);
-        RefreshItems();
-        await _refreshDashboard();
-    }
 }
