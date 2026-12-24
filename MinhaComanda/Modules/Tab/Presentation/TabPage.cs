@@ -35,7 +35,7 @@ internal sealed class TabPage : ContentPage
     {
         var titleBlock = new VerticalStackLayout { Spacing = 4 };
         titleBlock.Children.Add(new Label { Text = _tab.EstablishmentName, FontSize = 24, FontAttributes = FontAttributes.Bold });
-        titleBlock.Children.Add(new Label { Text = $"{_tab.Participants.Count} pessoas · {(_tab.IsClosed ? "Encerrada" : "Em andamento")}", FontSize = 13, TextColor = Color.FromArgb("#858C87") });
+        titleBlock.Children.Add(new Label { Text = $"{_tab.Participants.Count(person => person.IsActive)} pessoas ativas · {(_tab.IsClosed ? "Encerrada" : "Em andamento")}", FontSize = 13, TextColor = Color.FromArgb("#858C87") });
         var header = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 12 };
         header.Add(titleBlock, 0, 0);
         var backButton = new Button { Text = "← Voltar", CornerRadius = 12, Padding = new Thickness(12, 8), VerticalOptions = LayoutOptions.Center };
@@ -94,7 +94,46 @@ internal sealed class TabPage : ContentPage
         _items.Children.Clear();
         _people.Children.Clear();
         foreach (var person in _tab.Participants)
-            _people.Children.Add(new Label { Text = $"• {person.Name}", FontSize = 14, TextColor = Application.Current?.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#F1F3F1") : Color.FromArgb("#202522") });
+        {
+            var consumed = TabService.CalculateParticipantTotal(_tab, person.Id);
+            var balance = consumed - person.SettledAmount;
+            var personContent = new Grid
+            {
+                ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
+                RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto) },
+                ColumnSpacing = 8
+            };
+            personContent.Add(new Label
+            {
+                Text = person.Name + (person.IsActive ? string.Empty : " · saiu"),
+                FontSize = 14,
+                FontAttributes = FontAttributes.Bold,
+                TextColor = Application.Current?.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#F1F3F1") : Color.FromArgb("#202522")
+            }, 0, 0);
+            personContent.Add(new Label
+            {
+                Text = $"Consumo: {consumed.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))} · Falta quitar: {balance.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))}",
+                FontSize = 11,
+                TextColor = Color.FromArgb("#858C87")
+            }, 0, 1);
+
+            if (!_tab.IsClosed && person.IsActive)
+            {
+                var settleButton = new Button { Text = "Quitar e sair", FontSize = 11, Padding = new Thickness(10, 6), CornerRadius = 9, VerticalOptions = LayoutOptions.Center };
+                settleButton.Clicked += async (_, _) => await SettleParticipantAsync(person, balance);
+                personContent.Add(settleButton, 1, 0);
+                Grid.SetRowSpan(settleButton, 2);
+            }
+
+            _people.Children.Add(new Border
+            {
+                Padding = 10,
+                StrokeThickness = 0,
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
+                BackgroundColor = Application.Current?.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#191E1A") : Colors.White,
+                Content = personContent
+            });
+        }
 
         if (_tab.Items.Count == 0)
         {
@@ -113,7 +152,7 @@ internal sealed class TabPage : ContentPage
             var quantity = new Label { Text = item.Quantity.ToString(), WidthRequest = 28, HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center, FontAttributes = FontAttributes.Bold };
             var plus = new Button { Text = "+", WidthRequest = 42, Padding = 0, CornerRadius = 10, IsEnabled = !_tab.IsClosed };
             minus.Clicked += async (_, _) => await ChangeQuantityAsync(item, item.Quantity - 1);
-            plus.Clicked += async (_, _) => await ChangeQuantityAsync(item, item.Quantity + 1);
+            plus.Clicked += async (_, _) => await AddUnitForCurrentGroupAsync(item);
             controls.Children.Add(minus);
             controls.Children.Add(quantity);
             controls.Children.Add(plus);
@@ -125,9 +164,75 @@ internal sealed class TabPage : ContentPage
                 var editPrice = new TapGestureRecognizer();
                 editPrice.Tapped += async (_, _) => await EditUnitPriceAsync(item);
                 card.GestureRecognizers.Add(editPrice);
+
+                var addForGroup = new Button
+                {
+                    Text = "+ Unidade para pessoas...",
+                    FontSize = 11,
+                    Padding = new Thickness(10, 5),
+                    CornerRadius = 8,
+                    HorizontalOptions = LayoutOptions.Start,
+                    Margin = new Thickness(0, 8, 0, 0)
+                };
+                addForGroup.Clicked += async (_, _) => await AddUnitForSelectedPeopleAsync(item);
+                var itemContent = new VerticalStackLayout { Spacing = 0 };
+                itemContent.Children.Add(row);
+                itemContent.Children.Add(addForGroup);
+                card.Content = itemContent;
             }
             _items.Children.Add(card);
         }
+    }
+
+    private async Task SettleParticipantAsync(ParticipantSnapshot person, decimal balance)
+    {
+        var amount = balance.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"));
+        var confirm = await DisplayAlertAsync("Quitar participação", $"Registrar que {person.Name} quitou {amount} e saiu da mesa? Os demais continuam com a comanda aberta.", "Quitar e remover", "Cancelar");
+        if (!confirm) return;
+
+        await _service.SettleAndRemoveParticipantAsync(_tabId, person.Id);
+        await ReloadAsync();
+        await _refreshDashboard();
+    }
+
+    private async Task AddUnitForSelectedPeopleAsync(OrderItemSnapshot item)
+    {
+        var activeParticipants = _tab.Participants.Where(person => person.IsActive).ToArray();
+        var selectedIds = activeParticipants.Select(person => person.Id).ToHashSet();
+        while (true)
+        {
+            var options = activeParticipants
+                .Select(person => $"{(selectedIds.Contains(person.Id) ? "☑" : "☐")} {person.Name}")
+                .Append("Adicionar 1 unidade")
+                .ToArray();
+            var choice = await DisplayActionSheetAsync($"Quem divide a próxima unidade de {item.Description}?", "Cancelar", null, options);
+            if (choice is null || choice == "Cancelar") return;
+            if (choice == "Adicionar 1 unidade")
+            {
+                if (selectedIds.Count == 0)
+                {
+                    await DisplayAlertAsync("Selecione alguém", "A unidade precisa ter ao menos uma pessoa.", "Entendi");
+                    continue;
+                }
+
+                await _service.AddItemAsync(_tabId, item.Description, item.UnitPrice, 1, selectedIds.ToArray());
+                await ReloadAsync();
+                await _refreshDashboard();
+                return;
+            }
+
+            var person = activeParticipants.FirstOrDefault(person => choice.EndsWith(person.Name, StringComparison.Ordinal));
+            if (person is not null && !selectedIds.Add(person.Id)) selectedIds.Remove(person.Id);
+        }
+    }
+
+    private async Task AddUnitForCurrentGroupAsync(OrderItemSnapshot item)
+    {
+        // A unidade nova usa as pessoas cadastradas agora; as unidades antigas mantêm seu grupo original.
+        var participantIds = _tab.Participants.Where(person => person.IsActive).Select(person => person.Id).ToArray();
+        await _service.AddItemAsync(_tabId, item.Description, item.UnitPrice, 1, participantIds);
+        await ReloadAsync();
+        await _refreshDashboard();
     }
 
     private async Task ReloadAsync()

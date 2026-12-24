@@ -38,8 +38,8 @@ public sealed class TabService(ITabRepository repository)
         var tab = (await repository.GetAllAsync(cancellationToken)).SingleOrDefault(tab => tab.Id == id)
             ?? throw new InvalidOperationException("Comanda não encontrada.");
         if (tab.IsClosed) throw new InvalidOperationException("Não é possível alterar uma comanda encerrada.");
-        if (participantIds.Any(participantId => tab.Participants.All(person => person.Id != participantId)))
-            throw new ArgumentException("Selecione somente pessoas cadastradas nesta comanda.", nameof(participantIds));
+        if (participantIds.Any(participantId => tab.Participants.All(person => person.Id != participantId || !person.IsActive)))
+            throw new ArgumentException("Selecione somente pessoas ativas nesta comanda.", nameof(participantIds));
         var result = OrderItem.Create(description, unitPrice, quantity, participantIds);
         if (!result.IsSuccess) throw new ArgumentException(string.Join(" ", result.Errors.Select(error => error.Message)));
         await repository.SaveAsync(tab with
@@ -87,7 +87,7 @@ public sealed class TabService(ITabRepository repository)
         var normalizedName = name?.Trim();
         if (string.IsNullOrWhiteSpace(normalizedName))
             throw new ArgumentException("Informe o nome da pessoa.", nameof(name));
-        if (tab.Participants.Any(person => string.Equals(person.Name, normalizedName, StringComparison.CurrentCultureIgnoreCase)))
+        if (tab.Participants.Any(person => person.IsActive && string.Equals(person.Name, normalizedName, StringComparison.CurrentCultureIgnoreCase)))
             throw new ArgumentException("Essa pessoa já está cadastrada na comanda.", nameof(name));
 
         var updated = tab with
@@ -96,6 +96,44 @@ public sealed class TabService(ITabRepository repository)
         };
         await repository.SaveAsync(updated, cancellationToken);
         return updated;
+    }
+
+    public async Task<decimal> SettleAndRemoveParticipantAsync(Guid tabId, Guid participantId, CancellationToken cancellationToken = default)
+    {
+        var tab = (await repository.GetAllAsync(cancellationToken)).SingleOrDefault(tab => tab.Id == tabId)
+            ?? throw new InvalidOperationException("Comanda não encontrada.");
+        if (tab.IsClosed) throw new InvalidOperationException("Não é possível alterar uma comanda encerrada.");
+
+        var participant = tab.Participants.SingleOrDefault(person => person.Id == participantId)
+            ?? throw new InvalidOperationException("Pessoa não encontrada.");
+        if (!participant.IsActive) throw new InvalidOperationException("Essa pessoa já encerrou sua participação.");
+
+        var amountDue = CalculateParticipantTotal(tab, participantId) - participant.SettledAmount;
+        if (amountDue < 0) throw new InvalidOperationException("O valor quitado não pode ser maior que o consumo da pessoa.");
+
+        var updatedParticipants = tab.Participants
+            .Select(person => person.Id == participantId
+                ? person with { SettledAmount = person.SettledAmount + amountDue, IsActive = false }
+                : person)
+            .ToArray();
+        await repository.SaveAsync(tab with { Participants = updatedParticipants }, cancellationToken);
+        return amountDue;
+    }
+
+    public static decimal CalculateParticipantTotal(TabSnapshot tab, Guid participantId)
+    {
+        return tab.Items
+            .Where(item => item.ParticipantIds.Contains(participantId))
+            .Sum(item =>
+            {
+                var totalCents = decimal.ToInt64(decimal.Round(item.UnitPrice * item.Quantity * 100m, 0, MidpointRounding.AwayFromZero));
+                var participantIds = item.ParticipantIds.Order().ToArray();
+                if (participantIds.Length == 0) return 0m;
+                var baseCents = totalCents / participantIds.Length;
+                var remainder = totalCents % participantIds.Length;
+                var index = Array.IndexOf(participantIds, participantId);
+                return (baseCents + (index < remainder ? 1 : 0)) / 100m;
+            });
     }
 
     public async Task CloseAsync(Guid id, DateTimeOffset closedAt, CancellationToken cancellationToken = default)
@@ -118,16 +156,7 @@ public sealed class TabService(ITabRepository repository)
             {
                 person.Name,
                 tab.Id,
-                Amount = tab.Items.Where(item => item.ParticipantIds.Contains(person.Id))
-                    .Sum(item =>
-                    {
-                        var totalCents = decimal.ToInt64(decimal.Round(item.UnitPrice * item.Quantity * 100m, 0, MidpointRounding.AwayFromZero));
-                        var participantIds = item.ParticipantIds.Order().ToArray();
-                        var baseCents = totalCents / participantIds.Length;
-                        var remainder = totalCents % participantIds.Length;
-                        var index = Array.IndexOf(participantIds, person.Id);
-                        return (baseCents + (index < remainder ? 1 : 0)) / 100m;
-                    })
+                Amount = CalculateParticipantTotal(tab, person.Id)
             }))
             .GroupBy(person => person.Name, StringComparer.CurrentCultureIgnoreCase)
             .Select(group => new PersonSpending(group.Key, group.Select(person => person.Id).Distinct().Count(), group.Sum(person => person.Amount)))

@@ -113,7 +113,7 @@ public partial class MainPage : ContentPage
             return;
         }
 
-        var participantIds = await SelectParticipantsAsync(tab.Participants);
+        var participantIds = await SelectParticipantsAsync(tab.Participants.Where(person => person.IsActive).ToArray());
         if (participantIds is null) return;
 
         await _tabs.AddItemAsync(tab.Id, description, price, quantity, participantIds);
@@ -261,9 +261,28 @@ public partial class MainPage : ContentPage
         _ = RefreshAsync();
     }
 
-    private static bool TryParseMoney(string? value, out decimal amount) =>
-        decimal.TryParse(value, NumberStyles.Number, CultureInfo.GetCultureInfo("pt-BR"), out amount) ||
-        decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out amount);
+    private static bool TryParseMoney(string? input, out decimal amount)
+    {
+        amount = 0;
+        if (string.IsNullOrWhiteSpace(input)) return false;
+
+        var value = input.Trim().Replace("R$", string.Empty, StringComparison.OrdinalIgnoreCase).Trim();
+        var commaIndex = value.LastIndexOf(',');
+        var dotIndex = value.LastIndexOf('.');
+        if (commaIndex >= 0 && dotIndex >= 0)
+        {
+            var decimalSeparator = commaIndex > dotIndex ? ',' : '.';
+            var groupSeparator = decimalSeparator == ',' ? '.' : ',';
+            value = value.Replace(groupSeparator.ToString(), string.Empty, StringComparison.Ordinal)
+                .Replace(decimalSeparator, '.');
+        }
+        else
+        {
+            value = value.Replace(',', '.');
+        }
+
+        return decimal.TryParse(value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out amount);
+    }
 
     private static string FormatCurrency(decimal amount) => amount.ToString("C", CultureInfo.GetCultureInfo("pt-BR"));
 }
