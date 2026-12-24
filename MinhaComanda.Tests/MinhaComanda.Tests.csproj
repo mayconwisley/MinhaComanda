@@ -12,6 +12,7 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\MinhaComanda\Modules\Shared\Presentation\MessageCompletion.cs" Link="Presentation\MessageCompletion.cs" />
     <ProjectReference Include="..\MinhaComanda.Domain\MinhaComanda.Domain.csproj" />
     <ProjectReference Include="..\MinhaComanda.Application\MinhaComanda.Application.csproj" />
   </ItemGroup>

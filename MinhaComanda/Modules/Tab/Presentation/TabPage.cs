@@ -159,9 +159,9 @@ internal sealed class TabPage : ContentPage
         button.IsEnabled = false;
         try
         {
-            var confirmed = await DisplayAlertAsync("Excluir comanda",
+            var confirmed = await MessagePage.ConfirmAsync(Navigation, "Excluir comanda",
                 $"Excluir permanentemente a comanda de {_tab.EstablishmentName}, incluindo itens e participantes? Esta ação não pode ser desfeita.",
-                "Excluir comanda", "Cancelar");
+                "Excluir comanda", "Cancelar", isDestructive: true);
             if (!confirmed) return;
 
             await _service.DeleteAsync(_tabId);
@@ -170,7 +170,7 @@ internal sealed class TabPage : ContentPage
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            await DisplayAlertAsync("Não foi possível excluir", "Não foi possível atualizar o armazenamento local. Tente novamente.", "Entendi");
+            await MessagePage.ShowAsync(Navigation, "Não foi possível excluir", "Não foi possível atualizar o armazenamento local. Tente novamente.");
         }
         finally { button.IsEnabled = true; }
     }
@@ -486,7 +486,7 @@ internal sealed class TabPage : ContentPage
     {
         var latest = batches.Last();
         if (batches.Sum(batch => batch.Quantity) == 1 &&
-            !await DisplayAlertAsync("Remover item", $"Remover {latest.Description} da comanda?", "Remover", "Manter"))
+            !await MessagePage.ConfirmAsync(Navigation, "Remover item", $"Remover {latest.Description} da comanda?", "Remover", "Manter", isDestructive: true))
             return;
 
         await _service.UpdateItemQuantityAsync(_tabId, latest.Id, latest.Quantity - 1);
@@ -497,7 +497,7 @@ internal sealed class TabPage : ContentPage
     private async Task SettleParticipantAsync(ParticipantSnapshot person, decimal balance)
     {
         var amount = balance.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"));
-        var confirm = await DisplayAlertAsync("Quitar participação", $"Registrar que {person.Name} quitou {amount} e saiu da mesa? Os demais continuam com a comanda aberta.", "Quitar e remover", "Cancelar");
+        var confirm = await MessagePage.ConfirmAsync(Navigation, "Quitar participação", $"Registrar que {person.Name} quitou {amount} e saiu da mesa? Os demais continuam com a comanda aberta.", "Quitar e sair");
         if (!confirm) return;
 
         await _service.SettleAndRemoveParticipantAsync(_tabId, person.Id, DateTimeOffset.Now);
@@ -542,7 +542,7 @@ internal sealed class TabPage : ContentPage
         if (string.IsNullOrWhiteSpace(input)) return;
         if (!MoneyInputParser.TryParse(input, out var price) || price < 0)
         {
-            await DisplayAlertAsync("Preço inválido", "Informe um valor igual ou maior que zero.", "Entendi");
+            await MessagePage.ShowAsync(Navigation, "Preço inválido", "Informe um valor igual ou maior que zero.");
             return;
         }
 
@@ -560,7 +560,7 @@ internal sealed class TabPage : ContentPage
         if (input is null) return;
         if (string.IsNullOrWhiteSpace(input))
         {
-            await DisplayAlertAsync("Nome inválido", "Informe o nome do item.", "Entendi");
+            await MessagePage.ShowAsync(Navigation, "Nome inválido", "Informe o nome do item.");
             return;
         }
 

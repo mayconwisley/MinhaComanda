@@ -48,7 +48,7 @@ public partial class MainPage : ContentPage
         catch (Exception exception)
         {
             Debug.WriteLine($"Falha ao carregar o dashboard: {exception}");
-            await DisplayAlertAsync("Não foi possível carregar", exception.Message, "Fechar");
+            await MessagePage.ShowAsync(Navigation, "Não foi possível carregar", "Não foi possível carregar os dados locais. Tente novamente.", "Fechar");
         }
     }
 
@@ -114,7 +114,7 @@ public partial class MainPage : ContentPage
         catch (Exception exception)
         {
             Debug.WriteLine($"Falha ao atualizar o período: {exception}");
-            await DisplayAlertAsync("Não foi possível atualizar", exception.Message, "Fechar");
+            await MessagePage.ShowAsync(Navigation, "Não foi possível atualizar", "Não foi possível atualizar o painel. Tente novamente.", "Fechar");
         }
     }
 
@@ -180,7 +180,7 @@ public partial class MainPage : ContentPage
         }
         catch (ArgumentException exception)
         {
-            await DisplayAlertAsync("Não foi possível criar", exception.Message, "Entendi");
+            await MessagePage.ShowAsync(Navigation, "Não foi possível criar", exception.Message);
         }
     }
 
@@ -214,7 +214,7 @@ public partial class MainPage : ContentPage
         }
         catch (ArgumentException exception)
         {
-            await DisplayAlertAsync("Não foi possível adicionar", exception.Message, "Entendi");
+            await MessagePage.ShowAsync(Navigation, "Não foi possível adicionar", exception.Message);
         }
     }
 
@@ -238,7 +238,7 @@ public partial class MainPage : ContentPage
         lines.Insert(0, $"Chegada: {tab.ArrivedAt.ToLocalTime():dd/MM/yyyy HH:mm}");
         if (tab.ClosedAt.HasValue) lines.Insert(1, $"Fechamento: {tab.ClosedAt.Value.ToLocalTime():dd/MM/yyyy HH:mm}");
         lines.Add($"Total: {FormatCurrency(tab.Total)}");
-        await DisplayAlertAsync(tab.EstablishmentName, string.Join(Environment.NewLine, lines), "Fechar");
+        await MessagePage.ShowAsync(Navigation, tab.EstablishmentName, string.Join(Environment.NewLine, lines), "Fechar");
     }
 
     private View CreateTabCard(TabSnapshot tab)
@@ -282,7 +282,7 @@ public partial class MainPage : ContentPage
 
     private async Task ChangeItemQuantityAsync(Guid tabId, OrderItemSnapshot item, int quantity)
     {
-        if (quantity == 0 && !await DisplayAlertAsync("Remover item", $"Remover {item.Description} da comanda?", "Remover", "Manter")) return;
+        if (quantity == 0 && !await MessagePage.ConfirmAsync(Navigation, "Remover item", $"Remover {item.Description} da comanda?", "Remover", "Manter", isDestructive: true)) return;
         await _tabs.UpdateItemQuantityAsync(tabId, item.Id, quantity);
         await RefreshAsync();
     }
@@ -294,7 +294,7 @@ public partial class MainPage : ContentPage
         if (string.IsNullOrWhiteSpace(value)) return;
         if (!MoneyInputParser.TryParse(value, out var price) || price < 0)
         {
-            await DisplayAlertAsync("Preço inválido", "Informe um valor igual ou maior que zero.", "Entendi");
+            await MessagePage.ShowAsync(Navigation, "Preço inválido", "Informe um valor igual ou maior que zero.");
             return;
         }
         await _tabs.UpdateItemPriceAsync(tabId, item.Id, price);
