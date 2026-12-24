@@ -5,6 +5,7 @@ namespace MinhaComanda
 		public AppShell(MainPage mainPage)
 		{
 			InitializeComponent();
+			Routing.RegisterRoute(nameof(PrivacyPolicyPage), typeof(PrivacyPolicyPage));
 			MainShellContent.Content = mainPage;
 		}
 	}

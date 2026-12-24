@@ -101,6 +101,10 @@
                 <VerticalStackLayout x:Name="TabsList" Spacing="10"/>
                 <Border x:Name="EmptyLabel" Padding="24" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#151C2E}" StrokeThickness="0" StrokeShape="RoundRectangle 20"><Label Text="Nenhuma comanda registrada. Crie uma para começar." FontSize="14" HorizontalTextAlignment="Center" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}"/></Border>
                 <VerticalStackLayout Padding="0,10,0,4" Spacing="4" HorizontalOptions="Center">
+                    <Button Text="Política de privacidade" Clicked="OnPrivacyPolicyClicked"
+                            FontSize="12" BackgroundColor="Transparent"
+                            TextColor="{AppThemeBinding Light=#4F46E5, Dark=#A5B4FC}"
+                            SemanticProperties.Description="Ler a política de privacidade do Minha Comanda." />
                     <Label Text="Desenvolvido por: Maycon Wisley" FontSize="12"
                            HorizontalTextAlignment="Center"
                            TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}"

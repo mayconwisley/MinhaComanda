@@ -304,6 +304,11 @@ public partial class MainPage : ContentPage
         SemanticProperties.SetHint(ThemeButton, "Toque para alternar entre tema automático, claro e escuro.");
     }
 
+    private async void OnPrivacyPolicyClicked(object? sender, EventArgs e)
+    {
+        await Shell.Current.GoToAsync(nameof(PrivacyPolicyPage));
+    }
+
     private static string FormatCurrency(decimal amount) =>
         amount.ToString("C", CultureInfo.GetCultureInfo("pt-BR"));
 

@@ -25,7 +25,7 @@
 		<ApplicationTitle>Minha Comanda</ApplicationTitle>
 
 		<!-- App Identifier -->
-		<ApplicationId>com.companyname.minhacomanda</ApplicationId>
+		<ApplicationId>com.mayconwisley.minhacomanda</ApplicationId>
 
 		<!-- Versions -->
 		<ApplicationDisplayVersion>1.0.0</ApplicationDisplayVersion>

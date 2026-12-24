@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage x:Class="MinhaComanda.PrivacyPolicyPage"
+             xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             Title="Privacidade"
+             BackgroundColor="{AppThemeBinding Light=#F5F7FB, Dark=#0B1020}">
+    <Grid RowDefinitions="Auto,*">
+        <Grid Padding="16,10" ColumnDefinitions="Auto,*" ColumnSpacing="8"
+              BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#151C2E}">
+            <Button Text="←" Clicked="OnBackClicked" FontSize="26" Padding="8,0"
+                    BackgroundColor="Transparent"
+                    TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}"
+                    SemanticProperties.Description="Voltar para a tela anterior." />
+            <Label Grid.Column="1" Text="Política de privacidade" FontSize="20"
+                   FontAttributes="Bold" VerticalTextAlignment="Center"
+                   TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}"
+                   SemanticProperties.HeadingLevel="Level1" />
+        </Grid>
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="20,20,20,32" Spacing="18">
+                <Label Text="Minha Comanda · Desenvolvido por Maycon Wisley · Versão 1.0.0"
+                       FontSize="13" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" />
+                <Label Text="1. Dados tratados" FontSize="18" FontAttributes="Bold"
+                       TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}"
+                       SemanticProperties.HeadingLevel="Level2" />
+                <Label Text="O app permite que você registre nomes de estabelecimentos e participantes, descrições de itens, preços, quantidades, quem consumiu cada item, datas e horários da comanda e valores marcados como pagos. Esses dados são usados para calcular divisões e mostrar o histórico e os resumos. O app também guarda no dispositivo sua preferência de tema (automático, claro ou escuro)."
+                       FontSize="15" LineHeight="1.25"
+                       TextColor="{AppThemeBinding Light=#334155, Dark=#CBD5E1}" />
+
+                <Label Text="2. Armazenamento e transmissão" FontSize="18" FontAttributes="Bold"
+                       TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}"
+                       SemanticProperties.HeadingLevel="Level2" />
+                <Label Text="As informações das comandas são salvas localmente no espaço privado do app no dispositivo. O Minha Comanda não exige cadastro, não possui servidor ou sincronização e não envia esses dados ao desenvolvedor ou a terceiros. O app não inclui anúncios nem ferramentas de análise de uso. No Android, o backup automático do app está desativado. Em outros sistemas, cópias feitas pelos recursos de backup do próprio dispositivo seguem as configurações e políticas da plataforma."
+                       FontSize="15" LineHeight="1.25"
+                       TextColor="{AppThemeBinding Light=#334155, Dark=#CBD5E1}" />
+
+                <Label Text="3. Proteção" FontSize="18" FontAttributes="Bold"
+                       TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}"
+                       SemanticProperties.HeadingLevel="Level2" />
+                <Label Text="Os dados ficam no armazenamento privado do aplicativo e contam com as proteções oferecidas pelo sistema operacional. O Minha Comanda não implementa criptografia própria para o arquivo local. Recomendamos proteger o dispositivo com bloqueio de tela e mantê-lo atualizado."
+                       FontSize="15" LineHeight="1.25"
+                       TextColor="{AppThemeBinding Light=#334155, Dark=#CBD5E1}" />
+
+                <Label Text="4. Retenção e exclusão" FontSize="18" FontAttributes="Bold"
+                       TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}"
+                       SemanticProperties.HeadingLevel="Level2" />
+                <Label Text="Os dados permanecem no dispositivo enquanto o armazenamento do app for mantido. Esta versão não oferece uma ação para apagar todo o histórico de uma vez. Para remover os dados locais, use as configurações do dispositivo para limpar os dados do Minha Comanda ou desinstale o app. Backups gerenciados pelo sistema operacional podem ter regras próprias de retenção. Como não há contas nem cópia nos servidores do desenvolvedor, não existe um cadastro remoto a excluir."
+                       FontSize="15" LineHeight="1.25"
+                       TextColor="{AppThemeBinding Light=#334155, Dark=#CBD5E1}" />
+
+                <Label Text="5. Compartilhamento e serviços externos" FontSize="18" FontAttributes="Bold"
+                       TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}"
+                       SemanticProperties.HeadingLevel="Level2" />
+                <Label Text="O app não vende, compartilha ou transmite os dados registrados a terceiros. Não integra serviços de publicidade, analytics, login ou pagamentos online. Se você compartilhar manualmente informações do dispositivo por outros meios, esse compartilhamento será realizado fora do Minha Comanda."
+                       FontSize="15" LineHeight="1.25"
+                       TextColor="{AppThemeBinding Light=#334155, Dark=#CBD5E1}" />
+
+                <Label Text="6. Crianças" FontSize="18" FontAttributes="Bold"
+                       TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}"
+                       SemanticProperties.HeadingLevel="Level2" />
+                <Label Text="O app é uma ferramenta geral para controle de comandas e não foi desenvolvido especificamente para crianças."
+                       FontSize="15" LineHeight="1.25"
+                       TextColor="{AppThemeBinding Light=#334155, Dark=#CBD5E1}" />
+
+                <Label Text="7. Contato e alterações" FontSize="18" FontAttributes="Bold"
+                       TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}"
+                       SemanticProperties.HeadingLevel="Level2" />
+                <Label Text="Desenvolvedor: Maycon Wisley. Para dúvidas sobre esta política ou privacidade, use o e-mail de contato informado na página do Minha Comanda no Google Play. Esta política será atualizada quando o funcionamento do app ou as práticas de dados mudarem."
+                       FontSize="15" LineHeight="1.25"
+                       TextColor="{AppThemeBinding Light=#334155, Dark=#CBD5E1}" />
+                <Label Text="Esta política descreve a versão 1.0.0 do aplicativo."
+                       FontSize="12" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" />
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>
