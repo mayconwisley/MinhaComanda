@@ -33,6 +33,8 @@ dotnet build MinhaComanda/MinhaComanda.csproj -f net11.0-android
 
 Os alvos iOS e Mac Catalyst requerem ambiente Apple. A compilação de Windows requer as ferramentas correspondentes. Se uma validação não puder ser executada no seu ambiente, informe o motivo no pull request.
 
+Para mudanças no painel, inclua casos de período vazio, limites de data e comparação sem gasto anterior. Para alterações de persistência, considere dados JSON de versões anteriores. A geração de APK está documentada no [README](README.md); nunca inclua keystores ou senhas no Git.
+
 ## Relatar um problema
 
 Abra uma issue com informações suficientes para reproduzir ou avaliar o caso:
@@ -76,6 +78,8 @@ Na descrição do pull request, informe:
 - A issue relacionada, usando `Closes #número` quando o PR a resolver.
 
 Envie mudanças focadas e com descrição clara. A revisão pode pedir ajustes para esclarecer comportamento, cobrir regras importantes ou manter a arquitetura consistente.
+
+Para vulnerabilidades, siga a [política de segurança](SECURITY.md) e evite abrir issues públicas com detalhes exploráveis.
 
 ## Licença
 

@@ -51,7 +51,7 @@ public sealed record PeriodComparison(DashboardPeriod Period, decimal PreviousTo
     public decimal Difference => CurrentTotal - PreviousTotal;
     public decimal? Percentage => PreviousTotal == 0 ? null : Difference / PreviousTotal * 100m;
 }
-public sealed record DashboardPerson(string Name, int TabCount, decimal Total);
+public sealed record DashboardPerson(string Name, int TabCount, decimal Total, TimeSpan? AverageStay = null, int TimedVisits = 0);
 public sealed record DashboardItem(string Description, long Quantity, int TabCount, decimal Total);
 public sealed record DashboardReport(
     int TabCount,
@@ -93,7 +93,9 @@ public sealed class GetDashboardReport(ITabRepository repository)
             .ToArray();
         var establishments = closed.GroupBy(entry => entry.Tab.EstablishmentName.Trim(), StringComparer.OrdinalIgnoreCase)
             .Select(group => new EstablishmentSpending(group.Key, group.Count(), group.Sum(entry => entry.Tab.Total),
-                group.Sum(entry => entry.Tab.Total) / group.Count()))
+                group.Sum(entry => entry.Tab.Total) / group.Count(),
+                VisitDurations.Average(group.Select(entry => VisitDurations.ForTab(entry.Tab, entry.Tab.ClosedAt!.Value))),
+                group.Count(entry => VisitDurations.ForTab(entry.Tab, entry.Tab.ClosedAt!.Value).HasValue)))
             .OrderByDescending(entry => entry.Total)
             .ThenBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
             .ToArray();
@@ -115,12 +117,14 @@ public sealed class GetDashboardReport(ITabRepository repository)
                 {
                     Name = person.Name.Trim(),
                     TabId = entry.Tab.Id,
-                    Total = totals[person.Id]
+                    Total = totals[person.Id],
+                    Stay = VisitDurations.ForParticipant(person, entry.Tab.ClosedAt!.Value, entry.Tab.ClosedAt)
                 });
             })
             .GroupBy(person => person.Name, StringComparer.OrdinalIgnoreCase)
             .Select(group => new DashboardPerson(group.Key, group.Select(person => person.TabId).Distinct().Count(),
-                group.Sum(person => person.Total)))
+                group.Sum(person => person.Total), VisitDurations.Average(group.Select(person => person.Stay)),
+                group.Count(person => person.Stay.HasValue)))
             .OrderByDescending(person => person.Total)
             .ThenBy(person => person.Name, StringComparer.OrdinalIgnoreCase)
             .ToArray();

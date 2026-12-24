@@ -2,7 +2,7 @@
 
 ## Versões com suporte
 
-O Minha Comanda está em desenvolvimento e ainda não publica versões de produção. Correções de segurança serão avaliadas na versão mantida na branch principal do repositório.
+O Minha Comanda está em desenvolvimento. Correções de segurança são avaliadas na branch principal; não há garantia de manutenção de versões anteriores. Para APKs, informe também a tag e a origem do arquivo, quando disponíveis.
 
 ## Como relatar uma vulnerabilidade
 
@@ -22,3 +22,7 @@ Se o recurso de aviso privado não estiver disponível, consulte o perfil ou a p
 O mantenedor avaliará o relatório, poderá solicitar informações adicionais e definirá os próximos passos conforme a gravidade e a possibilidade de reprodução. Não há prazo de resposta ou SLA de segurança garantido neste momento.
 
 Evite acessar, alterar ou divulgar dados de terceiros durante a investigação. Faça testes apenas em instalações e dados que você controla.
+
+## Dados e distribuição
+
+As comandas são armazenadas localmente. Remova nomes e valores reais dos relatórios e evite anexar arquivos `tabs.json` com dados pessoais. Nunca compartilhe senhas ou keystores de assinatura. Para atualizações Android, confira a origem da APK e a continuidade da assinatura; builds de depuração servem apenas para validação.

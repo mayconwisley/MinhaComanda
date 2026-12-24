@@ -77,7 +77,7 @@ public partial class MainPage : ContentPage
             OpenTabsList.Children.Add(CreateTabCard(tab));
 
         EstablishmentsList.SetCards(dashboard.Establishments.Select(establishment => CreateSummaryCard(establishment.Name,
-                $"{establishment.Visits} visita{(establishment.Visits == 1 ? "" : "s")} · média {FormatCurrency(establishment.Average)}",
+                $"{establishment.Visits} visita{(establishment.Visits == 1 ? "" : "s")} · média {FormatCurrency(establishment.Average)}\nPermanência média: {VisitTimeText.Duration(establishment.AverageStay)} ({establishment.TimedVisits} com horário)",
                 FormatCurrency(establishment.Total))));
 
         TabsList.Children.Clear();
@@ -158,7 +158,7 @@ public partial class MainPage : ContentPage
 
         PeopleSection.IsVisible = report.People.Count > 0;
         PeopleSummaryList.SetCards(report.People.Select(person => CreateSummaryCard(person.Name,
-                $"{person.TabCount} comanda{(person.TabCount == 1 ? "" : "s")}", FormatCurrency(person.Total))));
+                $"{person.TabCount} comanda{(person.TabCount == 1 ? "" : "s")}\nPermanência média: {VisitTimeText.Duration(person.AverageStay)} ({person.TimedVisits} com horário)", FormatCurrency(person.Total))));
 
         ItemsSection.IsVisible = report.Items.Count > 0;
         ItemsSummaryList.SetCards(report.Items.Select(item => CreateSummaryCard(item.Description,
@@ -209,7 +209,7 @@ public partial class MainPage : ContentPage
 
         try
         {
-            await _tabs.AddParticipantAsync(tab.Id, name);
+            await _tabs.AddParticipantAsync(tab.Id, name, DateTimeOffset.Now);
             await RefreshAsync();
         }
         catch (ArgumentException exception)

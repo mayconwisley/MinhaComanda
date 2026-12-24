@@ -12,5 +12,11 @@ public sealed record TabSnapshot(
     public decimal Total => Items.Sum(item => item.UnitPrice * item.Quantity);
 }
 
-public sealed record ParticipantSnapshot(Guid Id, string Name, decimal SettledAmount = 0m, bool IsActive = true);
+public sealed record ParticipantSnapshot(
+    Guid Id,
+    string Name,
+    decimal SettledAmount = 0m,
+    bool IsActive = true,
+    DateTimeOffset? ArrivedAt = null,
+    DateTimeOffset? DepartedAt = null);
 public sealed record OrderItemSnapshot(Guid Id, string Description, decimal UnitPrice, int Quantity, IReadOnlyCollection<Guid> ParticipantIds);

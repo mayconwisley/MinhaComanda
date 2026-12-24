@@ -26,7 +26,7 @@ public sealed partial class TabServiceTests
         var service = new TabService(new InMemoryTabRepository());
         var tab = await service.CreateAsync("Bar", ["Ana", "Bia"], Arrival);
         var ana = tab.Participants.First().Id;
-        await service.SettleAndRemoveParticipantAsync(tab.Id, ana);
+        await service.SettleAndRemoveParticipantAsync(tab.Id, ana, Arrival);
 
         await Assert.ThrowsAsync<ArgumentException>(() => service.AddItemAsync(tab.Id, "Suco", 5m, 1, [ana]));
         await Assert.ThrowsAsync<ArgumentException>(() => service.AddItemAsync(tab.Id, "Suco", 5m, 1, [Guid.NewGuid()]));
@@ -76,9 +76,9 @@ public sealed partial class TabServiceTests
         var service = new TabService(new InMemoryTabRepository());
         var tab = await service.CreateAsync("Bar", ["Ana"], Arrival);
 
-        await Assert.ThrowsAsync<ArgumentException>(() => service.AddParticipantAsync(tab.Id, " ana "));
-        await Assert.ThrowsAsync<ArgumentException>(() => service.AddParticipantAsync(tab.Id, " "));
-        var updated = await service.AddParticipantAsync(tab.Id, " Bia ");
+        await Assert.ThrowsAsync<ArgumentException>(() => service.AddParticipantAsync(tab.Id, " ana ", Arrival));
+        await Assert.ThrowsAsync<ArgumentException>(() => service.AddParticipantAsync(tab.Id, " ", Arrival));
+        var updated = await service.AddParticipantAsync(tab.Id, " Bia ", Arrival);
 
         Assert.Equal(new[] { "Ana", "Bia" }, updated.Participants.Select(person => person.Name));
     }
@@ -91,9 +91,9 @@ public sealed partial class TabServiceTests
         var people = tab.Participants.ToArray();
         await service.AddItemAsync(tab.Id, "Porção", 10.01m, 1, people.Select(person => person.Id).ToArray());
 
-        var paid = await service.SettleAndRemoveParticipantAsync(tab.Id, people[0].Id);
+        var paid = await service.SettleAndRemoveParticipantAsync(tab.Id, people[0].Id, Arrival);
         Assert.Equal(5.01m, paid);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => service.SettleAndRemoveParticipantAsync(tab.Id, people[0].Id));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.SettleAndRemoveParticipantAsync(tab.Id, people[0].Id, Arrival));
         await service.AddItemAsync(tab.Id, "Suco", 3m, 1, [people[1].Id]);
         await service.CloseAsync(tab.Id, Arrival.AddHours(1));
 
@@ -128,7 +128,7 @@ public sealed partial class TabServiceTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => service.UpdateItemQuantityAsync(tab.Id, item, 0));
         await Assert.ThrowsAsync<InvalidOperationException>(() => service.UpdateItemPriceAsync(tab.Id, item, 1m));
         await Assert.ThrowsAsync<InvalidOperationException>(() => service.UpdateItemDescriptionAsync(tab.Id, [item], "Água"));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => service.AddParticipantAsync(tab.Id, "Bia"));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => service.SettleAndRemoveParticipantAsync(tab.Id, person));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.AddParticipantAsync(tab.Id, "Bia", Arrival));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.SettleAndRemoveParticipantAsync(tab.Id, person, Arrival));
     }
 }

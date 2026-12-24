@@ -47,3 +47,13 @@ Aplicativo multiplataforma e offline para registrar comandas por estabelecimento
 3. Total do item = preço unitário × quantidade.
 4. A parcela de cada participante considera apenas itens nos quais participa.
 5. A distribuição de centavos deve ser determinística e preservar o total exato.
+
+## Fluxos e manutenção atuais
+
+- `GetDashboardReport` calcula indicadores por data local de encerramento. O filtro afeta comandas encerradas; a contagem de abertas é global. Respeitar limites inclusivos e fuso horário nos testes.
+- A comparação usa o período anterior correspondente; sem base de gasto, o percentual fica indisponível. Agrupar pessoas e itens por nome sem distinção de maiúsculas e limitar o ranking de itens a dez.
+- A quitação individual mantém o valor quitado e desativa a participação. Ao encerrar, o saldo restante é registrado como quitado. A exclusão de comanda é permanente e exige confirmação na interface.
+- A persistência usa `JsonTabRepository` no diretório privado do aplicativo. Preservar compatibilidade dos dados existentes ao alterar snapshots e testar alterações de formato.
+- A publicação Android usa `instalador/gerar-apk.ps1` e `.github/workflows/android-release.yml`. Nunca versionar keystores ou senhas. Para distribuição, exigir a mesma chave de assinatura entre versões.
+- Registrar chegada e saída individual com `DateTimeOffset`. Dados antigos sem horários devem permanecer sem duração informada e ficar fora das médias individuais. Validar a ordem dos horários e calcular durações por instantes.
+- Ao alterar fluxos, atualizar `README.md`, `docs/GUIA_DO_USUARIO.md` e os documentos de contribuição ou segurança afetados.

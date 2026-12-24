@@ -17,6 +17,9 @@ internal sealed class TabPage : ContentPage
     private readonly Label _paidTotalLabel = new() { FontSize = 13 };
     private readonly Label _remainingTotalLabel = new() { FontSize = 20, FontAttributes = FontAttributes.Bold };
     private readonly Label _headerStatus = new() { FontSize = 13 };
+    private readonly Label _visitStatus = new() { FontSize = 13 };
+    private readonly Dictionary<Guid, Label> _participantTimeLabels = new();
+    private Microsoft.Maui.Dispatching.IDispatcherTimer? _visitTimer;
     private readonly HorizontalStackLayout _actions = new() { Spacing = 8 };
     private readonly Button _addPerson = new() { Text = "+ Pessoa", CornerRadius = 10, Padding = new Thickness(11, 6), FontSize = 12 };
     private TabSnapshot _tab;
@@ -36,6 +39,41 @@ internal sealed class TabPage : ContentPage
         Build();
     }
 
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+        UpdateVisitTimes();
+        if (_tab.IsClosed) return;
+        if (_visitTimer is null)
+        {
+            _visitTimer = Dispatcher.CreateTimer();
+            _visitTimer.Interval = TimeSpan.FromMinutes(1);
+            _visitTimer.Tick += (_, _) => UpdateVisitTimes();
+        }
+        _visitTimer.Start();
+    }
+
+    protected override void OnDisappearing()
+    {
+        _visitTimer?.Stop();
+        base.OnDisappearing();
+    }
+
+    private void UpdateVisitTimes()
+    {
+        var now = DateTimeOffset.Now;
+        var duration = VisitTimeText.Duration(VisitDurations.ForTab(_tab, now));
+        _visitStatus.Text = $"Chegada: {VisitTimeText.Timestamp(_tab.ArrivedAt)} · Permanência: {duration}"
+            + (_tab.ClosedAt is { } closed ? $"\nSaída: {VisitTimeText.Timestamp(closed)}" : string.Empty);
+        foreach (var person in _tab.Participants)
+        {
+            if (!_participantTimeLabels.TryGetValue(person.Id, out var label)) continue;
+            var stay = VisitTimeText.Duration(VisitDurations.ForParticipant(person, now, _tab.ClosedAt));
+            var departure = person.DepartedAt is { } left ? $" · Saída: {VisitTimeText.Timestamp(left)}" : string.Empty;
+            label.Text = $"Chegada: {VisitTimeText.Timestamp(person.ArrivedAt)}{departure}\nPermanência: {stay}";
+        }
+    }
+
     private void Build()
     {
         var titleBlock = new VerticalStackLayout { Spacing = 4 };
@@ -44,6 +82,8 @@ internal sealed class TabPage : ContentPage
         titleBlock.Children.Add(establishmentTitle);
         _headerStatus.TextColor = MutedColor;
         titleBlock.Children.Add(_headerStatus);
+        _visitStatus.TextColor = MutedColor;
+        titleBlock.Children.Add(_visitStatus);
         var header = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = 12 };
         header.Add(titleBlock, 1, 0);
         var backButton = new Button { Text = "←", FontSize = 38, WidthRequest = 56, HeightRequest = 56, BackgroundColor = Colors.Transparent, TextColor = ForegroundColor, Padding = 0, VerticalOptions = LayoutOptions.Center };
@@ -183,6 +223,7 @@ internal sealed class TabPage : ContentPage
         _remainingTotalLabel.Text = remainingTotal.ToString("C", culture);
         _items.Children.Clear();
         _people.Children.Clear();
+        _participantTimeLabels.Clear();
         var participantTotals = TabCalculations.CalculateParticipantTotals(_tab);
         foreach (var person in _tab.Participants)
         {
@@ -191,7 +232,7 @@ internal sealed class TabPage : ContentPage
             var personContent = new Grid
             {
                 ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
-                RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto) },
+                RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto) },
                 ColumnSpacing = 8
             };
             personContent.Add(new Label
@@ -207,6 +248,9 @@ internal sealed class TabPage : ContentPage
                 FontSize = 12,
                 TextColor = MutedColor
             }, 0, 1);
+            var timeLabel = new Label { FontSize = 12, TextColor = MutedColor };
+            _participantTimeLabels[person.Id] = timeLabel;
+            personContent.Add(timeLabel, 0, 2);
 
             if (!_tab.IsClosed && person.IsActive)
             {
@@ -215,7 +259,7 @@ internal sealed class TabPage : ContentPage
                 SemanticProperties.SetHint(settleButton, $"Confirma o pagamento de {balance.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))} e encerra a participação desta pessoa.");
                 settleButton.Clicked += async (_, _) => await SettleParticipantAsync(person, balance);
                 personContent.Add(settleButton, 1, 0);
-                Grid.SetRowSpan(settleButton, 2);
+                Grid.SetRowSpan(settleButton, 3);
             }
 
             _people.Children.Add(new Border
@@ -227,6 +271,8 @@ internal sealed class TabPage : ContentPage
                 Content = personContent
             });
         }
+
+        UpdateVisitTimes();
 
         if (_tab.Items.Count == 0)
         {
@@ -454,7 +500,7 @@ internal sealed class TabPage : ContentPage
         var confirm = await DisplayAlertAsync("Quitar participação", $"Registrar que {person.Name} quitou {amount} e saiu da mesa? Os demais continuam com a comanda aberta.", "Quitar e remover", "Cancelar");
         if (!confirm) return;
 
-        await _service.SettleAndRemoveParticipantAsync(_tabId, person.Id);
+        await _service.SettleAndRemoveParticipantAsync(_tabId, person.Id, DateTimeOffset.Now);
         await ReloadAsync();
         await _refreshDashboard();
     }

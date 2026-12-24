@@ -10,18 +10,18 @@ O aplicativo guarda as informações no próprio dispositivo e funciona sem inte
 
 1. Na tela inicial, toque em **Nova comanda**.
 2. Informe o nome do estabelecimento.
-3. Digite os nomes das pessoas separados por vírgula, por exemplo: `Ana, Bruno, Caio`.
-4. Toque em **Criar comanda**.
+3. Toque em **Continuar**.
+4. Digite os nomes das pessoas separados por vírgula, por exemplo: `Ana, Bruno, Caio`.
+5. Toque em **Criar comanda**.
 
 O horário de chegada é registrado automaticamente. A comanda será aberta para você começar a lançar os itens.
 
 ## Adicionar um item
 
 1. Dentro da comanda, toque em **+ Item**.
-2. Informe o que foi consumido.
-3. Informe o preço de uma unidade, em reais.
-4. Informe a quantidade.
-5. Selecione quem consumiu o item e confirme.
+2. Preencha descrição, preço por unidade e quantidade na tela **Novo item**.
+3. Toque em **Escolher pessoas**.
+4. Selecione quem consumiu o item e confirme.
 
 O preço informado é unitário. O total do item é calculado como preço unitário multiplicado pela quantidade. O item só é dividido entre as pessoas selecionadas; por padrão, todas as pessoas ativas aparecem selecionadas.
 
@@ -33,7 +33,7 @@ Se uma porção custa R$ 30,00 e foi dividida por Ana e Bruno, cada um recebe R$
 
 Em uma comanda aberta, use **+** e **−** para aumentar ou diminuir a quantidade exibida. Ao adicionar uma unidade pelo botão **+**, ela será dividida entre as pessoas ativas naquele momento. Para escolher outro grupo, toque em **+ Unidade para pessoas...**.
 
-Toque em **Editar preço** para alterar o preço unitário das unidades agrupadas daquele item. Ao remover a última unidade, o aplicativo pede confirmação.
+Use **Editar nome** ou **Editar preço** para ajustar o item. Ao remover a última unidade, o aplicativo pede confirmação.
 
 Cada unidade adicionada pode ter um grupo de participantes diferente. As unidades anteriores mantêm o grupo original. Confira os totais por pessoa após fazer ajustes.
 
@@ -57,7 +57,11 @@ Os valores são apresentados em reais. Quando a divisão gera frações de centa
 
 ## Encerrar e consultar comandas
 
-Toque em **Fechar** e confirme para registrar o horário de encerramento. Comandas encerradas ficam disponíveis no histórico e não podem ser alteradas pelo fluxo normal do aplicativo.
+Toque em **Fechar** para conferir o total, o valor já quitado e o saldo. Ao tocar em **Encerrar**, o saldo restante é registrado como quitado e o horário de encerramento é salvo. Comandas encerradas ficam disponíveis no histórico e não podem ser editadas.
+
+### Excluir uma comanda
+
+Abra a comanda e toque em **Excluir comanda**. Confirme somente se desejar remover permanentemente seus itens e participantes. A exclusão não pode ser desfeita e altera os indicadores e o histórico.
 
 Na tela inicial, selecione o período dos indicadores. As opções são este mês, mês anterior, últimos 30 dias e todo o período. O painel considera a data local de encerramento das comandas para calcular o total gasto, a quantidade, a média, a evolução de gastos e o ranking de estabelecimentos. A quantidade de abertas agora e a seção de comandas em andamento são globais.
 
@@ -84,4 +88,12 @@ Na tela inicial, toque no controle de tema para alternar entre **Auto**, **Escur
 
 Os dados ficam no dispositivo, no armazenamento privado do aplicativo. Não há conta, sincronização, envio para servidor ou recurso de backup/exportação implementado. Para mais informações, consulte a [política de privacidade](privacy-policy.html).
 
-O aplicativo está em desenvolvimento e ainda não possui instalador publicado neste repositório. A disponibilidade de cada plataforma depende de uma compilação adequada ao ambiente correspondente.
+O aplicativo está em desenvolvimento. Para instalar no Android, procure uma APK nas releases do repositório, se houver uma publicada. Atualizações exigem a mesma chave de assinatura da instalação anterior. Outras plataformas dependem de compilação específica.
+
+## Tempo de permanência
+
+A chegada da comanda é registrada automaticamente ao criá-la. Ao adicionar uma pessoa depois, o aplicativo registra a chegada dela naquele momento. A opção **Quitar e sair** registra a saída individual. Ao encerrar a comanda, as pessoas ainda ativas recebem o horário de encerramento como saída.
+
+Nos detalhes da comanda, consulte a chegada, a saída e a permanência. Enquanto a comanda estiver aberta, os tempos são atualizados a cada minuto. No dashboard, os cartões de estabelecimentos e de pessoas mostram a permanência média das comandas encerradas no período selecionado. O número entre parênteses indica quantos registros têm horários suficientes para a média.
+
+Comandas antigas podem não ter horários individuais. Esses registros são exibidos como não informados e ficam fora da média de permanência das pessoas.

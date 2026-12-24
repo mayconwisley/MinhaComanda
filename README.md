@@ -2,7 +2,7 @@
 
 Aplicativo multiplataforma para registrar comandas e calcular quanto cada pessoa deve pagar, considerando somente os itens que consumiu. Desenvolvido com .NET MAUI e pensado para uso local, inclusive sem conexão com a internet.
 
-> **Estado do projeto:** em desenvolvimento. O código-fonte está disponível para avaliação e contribuição; ainda não há instalador ou versão publicada para distribuição.
+> **Estado do projeto:** em desenvolvimento. O repositório inclui um fluxo de geração e publicação de APK Android. Consulte as releases para verificar a disponibilidade de versões.
 
 ## Visão geral
 
@@ -15,9 +15,11 @@ Dividir uma conta igualmente pode cobrar de alguém por itens que não consumiu.
 - Registrar descrição, preço unitário, quantidade e participantes de cada item.
 - Adicionar unidades de itens existentes para grupos específicos de pessoas.
 - Ajustar quantidade e preço unitário enquanto a comanda estiver aberta.
+- Editar a descrição de itens e excluir comandas mediante confirmação.
 - Registrar a quitação e saída de uma pessoa, mantendo a comanda aberta para as demais.
 - Consultar consumo e saldo por pessoa, total da comanda e histórico.
-- Encerrar comandas e consultar resumos por pessoa e estabelecimento.
+- Encerrar comandas e consultar indicadores por período, evolução de gastos e resumos por pessoa, item e estabelecimento.
+- Acompanhar horários e permanência da comanda e dos participantes, com médias no painel.
 - Alternar entre tema automático, claro e escuro.
 - Armazenar os dados localmente no dispositivo, em arquivo JSON privado do aplicativo.
 
@@ -88,7 +90,7 @@ dotnet build MinhaComanda/MinhaComanda.csproj -f net11.0-android
 No Windows com PowerShell e workload MAUI Android instalado, gere uma APK localmente:
 
 ```powershell
-.instalador\gerar-apk.ps1 -Versao 1.0.0
+.\instalador\gerar-apk.ps1 -Versao 1.0.0
 ```
 
 O arquivo será salvo em `artefatos/MinhaComanda-1.0.0-android.apk`. Sem configuração de assinatura, a APK usa a chave de depuração e serve somente para validação. Para gerar uma APK que possa atualizar uma instalação distribuída anteriormente, use sempre a mesma keystore:
@@ -97,7 +99,7 @@ O arquivo será salvo em `artefatos/MinhaComanda-1.0.0-android.apk`. Sem configu
 $env:MINHACOMANDA_ANDROID_KEYSTORE = 'C:\caminho\minhacomanda.keystore'
 $env:MINHACOMANDA_ANDROID_ALIAS = 'minhacomanda'
 $env:MINHACOMANDA_ANDROID_KEYSTORE_PASSWORD = 'senha-da-keystore'
-.instalador\gerar-apk.ps1 -Versao 1.0.0 -ExigirAssinatura
+.\instalador\gerar-apk.ps1 -Versao 1.0.0 -ExigirAssinatura
 ```
 
 Não versione a keystore nem a senha. Faça backup seguro da keystore: uma APK assinada com outra chave não pode atualizar a instalação existente.

@@ -17,7 +17,9 @@ public sealed record DashboardSummary(
     IReadOnlyCollection<EstablishmentSpending> Establishments,
     IReadOnlyCollection<PersonSpending> People);
 
-public sealed record EstablishmentSpending(string Name, int Visits, decimal Total, decimal Average);
+public sealed record EstablishmentSpending(
+    string Name, int Visits, decimal Total, decimal Average,
+    TimeSpan? AverageStay = null, int TimedVisits = 0);
 public sealed record PersonSpending(string Name, int TabCount, decimal Total);
 
 public sealed class TabService(ITabRepository repository)
@@ -30,7 +32,7 @@ public sealed class TabService(ITabRepository repository)
     {
         var names = participantNames.Select(name => name.Trim()).Where(name => name.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         if (names.Length == 0) throw new ArgumentException("Adicione ao menos uma pessoa à comanda.");
-        var participants = names.Select(name => new ParticipantSnapshot(Guid.CreateVersion7(), name)).ToArray();
+        var participants = names.Select(name => new ParticipantSnapshot(Guid.CreateVersion7(), name, ArrivedAt: arrivedAt)).ToArray();
         var tab = new TabSnapshot(Guid.CreateVersion7(), establishment.Trim(), arrivedAt, null, participants, []);
         await repository.SaveAsync(tab, cancellationToken);
         return tab;
@@ -103,10 +105,12 @@ public sealed class TabService(ITabRepository repository)
         }, cancellationToken);
     }
 
-    public async Task<TabSnapshot> AddParticipantAsync(Guid id, string name, CancellationToken cancellationToken = default)
+    public async Task<TabSnapshot> AddParticipantAsync(Guid id, string name, DateTimeOffset arrivedAt, CancellationToken cancellationToken = default)
     {
         var tab = await GetRequiredTabAsync(id, cancellationToken);
         if (tab.IsClosed) throw new InvalidOperationException("Não é possível alterar uma comanda encerrada.");
+        if (arrivedAt < tab.ArrivedAt)
+            throw new ArgumentOutOfRangeException(nameof(arrivedAt), "A chegada da pessoa não pode ser anterior à chegada da comanda.");
 
         var normalizedName = name?.Trim();
         if (string.IsNullOrWhiteSpace(normalizedName))
@@ -116,13 +120,13 @@ public sealed class TabService(ITabRepository repository)
 
         var updated = tab with
         {
-            Participants = tab.Participants.Append(new ParticipantSnapshot(Guid.CreateVersion7(), normalizedName)).ToArray()
+            Participants = tab.Participants.Append(new ParticipantSnapshot(Guid.CreateVersion7(), normalizedName, ArrivedAt: arrivedAt)).ToArray()
         };
         await repository.SaveAsync(updated, cancellationToken);
         return updated;
     }
 
-    public async Task<decimal> SettleAndRemoveParticipantAsync(Guid tabId, Guid participantId, CancellationToken cancellationToken = default)
+    public async Task<decimal> SettleAndRemoveParticipantAsync(Guid tabId, Guid participantId, DateTimeOffset departedAt, CancellationToken cancellationToken = default)
     {
         var tab = await GetRequiredTabAsync(tabId, cancellationToken);
         if (tab.IsClosed) throw new InvalidOperationException("Não é possível alterar uma comanda encerrada.");
@@ -130,13 +134,15 @@ public sealed class TabService(ITabRepository repository)
         var participant = tab.Participants.SingleOrDefault(person => person.Id == participantId)
             ?? throw new InvalidOperationException("Pessoa não encontrada.");
         if (!participant.IsActive) throw new InvalidOperationException("Essa pessoa já encerrou sua participação.");
+        if (departedAt < (participant.ArrivedAt ?? tab.ArrivedAt))
+            throw new ArgumentOutOfRangeException(nameof(departedAt), "A saída não pode ser anterior à chegada.");
 
         var amountDue = TabCalculations.CalculateParticipantTotal(tab, participantId) - participant.SettledAmount;
         if (amountDue < 0) throw new InvalidOperationException("O valor quitado não pode ser maior que o consumo da pessoa.");
 
         var updatedParticipants = tab.Participants
             .Select(person => person.Id == participantId
-                ? person with { SettledAmount = person.SettledAmount + amountDue, IsActive = false }
+                ? person with { SettledAmount = person.SettledAmount + amountDue, IsActive = false, DepartedAt = departedAt }
                 : person)
             .ToArray();
         await repository.SaveAsync(tab with { Participants = updatedParticipants }, cancellationToken);
@@ -148,10 +154,17 @@ public sealed class TabService(ITabRepository repository)
         var tab = await GetRequiredTabAsync(id, cancellationToken);
         if (tab.IsClosed) throw new InvalidOperationException("Esta comanda já está encerrada.");
         if (closedAt < tab.ArrivedAt) throw new ArgumentOutOfRangeException(nameof(closedAt), "O encerramento não pode ser anterior à chegada.");
+        if (tab.Participants.Any(person => person.ArrivedAt > closedAt || person.DepartedAt > closedAt))
+            throw new ArgumentOutOfRangeException(nameof(closedAt), "O encerramento não pode ser anterior à chegada ou saída de uma pessoa.");
 
         var participantTotals = TabCalculations.CalculateParticipantTotals(tab);
         var settledParticipants = tab.Participants
-            .Select(person => person with { SettledAmount = participantTotals[person.Id] })
+            .Select(person => person with
+            {
+                SettledAmount = participantTotals[person.Id],
+                DepartedAt = person.IsActive ? closedAt : person.DepartedAt,
+                IsActive = false
+            })
             .ToArray();
         await repository.SaveAsync(tab with { ClosedAt = closedAt, Participants = settledParticipants }, cancellationToken);
     }
