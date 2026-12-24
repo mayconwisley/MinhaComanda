@@ -1,0 +1,99 @@
+name: Android APK Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag existente para gerar e publicar (ex.: v1.2.0)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - name: Obter código
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Validar tag
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          if ($env:RELEASE_TAG -notmatch '^v\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') {
+            throw "Tag inválida: '$env:RELEASE_TAG'. Use v1.2.0 ou v1.2.0-beta.1."
+          }
+
+      - name: Configurar .NET 11
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Instalar workload MAUI Android
+        run: dotnet workload install maui-android
+
+      - name: Restaurar dependências
+        run: dotnet restore MinhaComanda/MinhaComanda.csproj -p:TargetFramework=net11.0-android
+
+      - name: Preparar keystore de release
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        shell: pwsh
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          $keystorePath = Join-Path $env:RUNNER_TEMP 'minhacomanda-release.keystore'
+          [IO.File]::WriteAllBytes($keystorePath, [Convert]::FromBase64String($env:ANDROID_KEYSTORE_BASE64))
+          "MINHACOMANDA_ANDROID_KEYSTORE=$keystorePath" >> $env:GITHUB_ENV
+
+      - name: Gerar APK
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+          MINHACOMANDA_ANDROID_ALIAS: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
+          MINHACOMANDA_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          $versao = $env:RELEASE_TAG.Substring(1)
+          $parametros = @{
+            Versao = $versao
+            Saida = Join-Path $env:GITHUB_WORKSPACE 'artefatos'
+          }
+          if ($env:MINHACOMANDA_ANDROID_KEYSTORE) {
+            $parametros.ExigirAssinatura = $true
+          }
+          & ./instalador/gerar-apk.ps1 @parametros
+
+      - name: Criar GitHub Release e anexar APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        shell: pwsh
+        run: |
+          $versao = $env:RELEASE_TAG.Substring(1)
+          $apk = Join-Path $env:GITHUB_WORKSPACE "artefatos\MinhaComanda-$versao-android.apk"
+          $notas = @"
+          ## Instalação Android
+
+          Baixe a APK anexada e abra o arquivo no dispositivo. Na primeira instalação, o Android pode solicitar permissão para instalar apps pela origem usada para o download.
+
+          A atualização sobre uma versão instalada exige que ambas usem a mesma chave de assinatura. Se a APK foi assinada com a chave de depuração, ela serve somente para validação e não deve ser distribuída como atualização.
+          "@
+          $notasPath = Join-Path $env:RUNNER_TEMP 'release-notes.md'
+          [IO.File]::WriteAllText($notasPath, $notas, [Text.UTF8Encoding]::new($false))
+          $argumentos = @('release', 'create', $env:RELEASE_TAG, $apk, '--verify-tag', '--title', "Minha Comanda $versao", '--notes-file', $notasPath)
+          if ($env:RELEASE_TAG -match '-') { $argumentos += '--prerelease' }
+          gh @argumentos
+
+      - name: Guardar APK como artefato da execução
+        uses: actions/upload-artifact@v4
+        with:
+          name: MinhaComanda-${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}-android
+          path: artefatos/*.apk
+          if-no-files-found: error

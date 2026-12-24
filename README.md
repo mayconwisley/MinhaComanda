@@ -77,6 +77,34 @@ Exemplo de compilação para Android:
 dotnet build MinhaComanda/MinhaComanda.csproj -f net11.0-android
 ```
 
+### Gerar APK e publicar uma versão
+
+No Windows com PowerShell e workload MAUI Android instalado, gere uma APK localmente:
+
+```powershell
+.instalador\gerar-apk.ps1 -Versao 1.0.0
+```
+
+O arquivo será salvo em `artefatos/MinhaComanda-1.0.0-android.apk`. Sem configuração de assinatura, a APK usa a chave de depuração e serve somente para validação. Para gerar uma APK que possa atualizar uma instalação distribuída anteriormente, use sempre a mesma keystore:
+
+```powershell
+$env:MINHACOMANDA_ANDROID_KEYSTORE = 'C:\caminho\minhacomanda.keystore'
+$env:MINHACOMANDA_ANDROID_ALIAS = 'minhacomanda'
+$env:MINHACOMANDA_ANDROID_KEYSTORE_PASSWORD = 'senha-da-keystore'
+.instalador\gerar-apk.ps1 -Versao 1.0.0 -ExigirAssinatura
+```
+
+Não versione a keystore nem a senha. Faça backup seguro da keystore: uma APK assinada com outra chave não pode atualizar a instalação existente.
+
+Para publicar pelo GitHub Actions, envie uma tag semver, por exemplo `v1.0.0`:
+
+```powershell
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+O workflow `.github/workflows/android-release.yml` compila a APK e cria uma GitHub Release com o arquivo anexado. Também é possível iniciar o workflow manualmente informando uma tag já existente. Para assinatura de distribuição no CI, cadastre os secrets `ANDROID_KEYSTORE_BASE64` (keystore codificada em Base64), `ANDROID_KEYSTORE_ALIAS` e `ANDROID_KEYSTORE_PASSWORD` nas configurações do repositório. Sem esses secrets, o workflow gera APK de validação assinada com a chave de depuração.
+
 Consulte o [guia do usuário](docs/GUIA_DO_USUARIO.md) para instruções de uso do aplicativo.
 
 ## Privacidade e armazenamento
