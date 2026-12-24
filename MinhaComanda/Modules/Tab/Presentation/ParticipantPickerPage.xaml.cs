@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using System.Windows.Input;
+using Microsoft.Maui.Accessibility;
 using MinhaComanda.Modules.Tab.Domain;
 
 namespace MinhaComanda;
@@ -13,12 +15,15 @@ public partial class ParticipantPickerPage : ContentPage
     private readonly HashSet<Guid> _selectedIds;
     private bool _isClosing;
 
+    public ICommand ToggleParticipantCommand { get; }
+
     private ParticipantPickerPage(string title, IReadOnlyCollection<ParticipantSnapshot> participants, IReadOnlyCollection<Guid>? selectedIds)
     {
         InitializeComponent();
         PageTitle.Text = title;
         _participants = participants;
         _selectedIds = selectedIds?.ToHashSet() ?? participants.Select(person => person.Id).ToHashSet();
+        ToggleParticipantCommand = new Command<ParticipantSelectionItem>(ToggleParticipant);
         ParticipantList.ItemsSource = _participantItems;
         RefreshRows();
     }
@@ -39,12 +44,22 @@ public partial class ParticipantPickerPage : ContentPage
 
     private async void OnBackClicked(object? sender, EventArgs e) => await CloseAsync(null);
 
+    private void OnParticipantCheckedChanged(object? sender, CheckedChangedEventArgs e)
+    {
+        if (sender is not CheckBox { BindingContext: ParticipantSelectionItem item }) return;
+        if (e.Value) _selectedIds.Add(item.Id);
+        else _selectedIds.Remove(item.Id);
+        ValidationMessage.IsVisible = false;
+        UpdateSelectionSummary();
+    }
+
     private async void OnConfirmClicked(object? sender, EventArgs e)
     {
         if (_selectedIds.Count == 0)
         {
             ValidationMessage.Text = "Selecione pelo menos uma pessoa para continuar.";
             ValidationMessage.IsVisible = true;
+            SemanticScreenReader.Default.Announce(ValidationMessage.Text);
             return;
         }
 
@@ -54,19 +69,35 @@ public partial class ParticipantPickerPage : ContentPage
     private void RefreshRows()
     {
         _participantItems.Clear();
-        SelectionSummary.Text = $"{_selectedIds.Count} de {_participants.Count} selecionadas";
+        UpdateSelectionSummary();
 
         foreach (var participant in _participants)
             _participantItems.Add(new ParticipantSelectionItem(participant, _selectedIds.Contains(participant.Id)));
     }
 
-    private void OnParticipantTapped(object? sender, TappedEventArgs e)
+    private void ToggleParticipant(ParticipantSelectionItem? item)
     {
-        if (sender is not TapGestureRecognizer { BindingContext: ParticipantSelectionItem item }) return;
+        if (item is null) return;
 
-        if (!_selectedIds.Add(item.Id)) _selectedIds.Remove(item.Id);
+        SetParticipantSelection(item, !item.IsSelected);
+    }
+
+    private void SetParticipantSelection(ParticipantSelectionItem item, bool isSelected)
+    {
+        if (item.IsSelected == isSelected) return;
+
+        if (isSelected) _selectedIds.Add(item.Id);
+        else _selectedIds.Remove(item.Id);
+        item.IsSelected = isSelected;
         ValidationMessage.IsVisible = false;
-        RefreshRows();
+        UpdateSelectionSummary();
+    }
+
+    private void UpdateSelectionSummary()
+    {
+        var summary = $"{_selectedIds.Count} de {_participants.Count} pessoas selecionadas";
+        SelectionSummary.Text = summary;
+        SemanticProperties.SetDescription(SelectionSummary, summary);
     }
 
     private async Task CloseAsync(IReadOnlyCollection<Guid>? value)
@@ -108,9 +139,6 @@ internal sealed class ParticipantSelectionItem : INotifyPropertyChanged
             OnPropertyChanged();
             OnPropertyChanged(nameof(CardBackground));
             OnPropertyChanged(nameof(CardStroke));
-            OnPropertyChanged(nameof(IndicatorBackground));
-            OnPropertyChanged(nameof(IndicatorStroke));
-            OnPropertyChanged(nameof(IndicatorText));
         }
     }
 
@@ -120,12 +148,6 @@ internal sealed class ParticipantSelectionItem : INotifyPropertyChanged
     public Color CardStroke => IsSelected
         ? ThemeColor("#C7D2FE", "#4B5680")
         : ThemeColor("#E2E8F0", "#263149");
-    public Color IndicatorBackground => IsSelected ? Color.FromArgb("#4F46E5") : Colors.Transparent;
-    public Color IndicatorStroke => IsSelected
-        ? Color.FromArgb("#4F46E5")
-        : ThemeColor("#CBD5E1", "#475569");
-    public string IndicatorText => IsSelected ? "✓" : string.Empty;
-
     private Color ThemeColor(string light, string dark) =>
         Color.FromArgb(_isDarkTheme ? dark : light);
 

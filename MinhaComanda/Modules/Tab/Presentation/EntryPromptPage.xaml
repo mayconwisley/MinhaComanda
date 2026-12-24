@@ -7,10 +7,12 @@
         <ScrollView>
             <VerticalStackLayout Padding="24,28,24,16" Spacing="18">
                 <Grid ColumnDefinitions="Auto,*">
-                    <Button Text="←" Clicked="OnBackClicked" FontSize="27" Padding="0,0,12,4" WidthRequest="48" HeightRequest="48"
-                            BackgroundColor="Transparent" TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}" HorizontalOptions="Start" />
+                    <Button Text="←" Clicked="OnBackClicked" FontSize="38" Padding="0" WidthRequest="56" HeightRequest="56"
+                            BackgroundColor="Transparent" TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}" HorizontalOptions="Start"
+                            SemanticProperties.Description="Voltar" SemanticProperties.Hint="Fecha este formulário sem salvar." />
                     <Label x:Name="PageTitle" Grid.Column="1" FontSize="22" FontAttributes="Bold"
-                           TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}" VerticalTextAlignment="Center" />
+                           TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}" VerticalTextAlignment="Center"
+                           SemanticProperties.HeadingLevel="Level1" />
                 </Grid>
                 <Label x:Name="PageMessage" FontSize="14" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" />
                 <Border Padding="16,8" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#151C2E}"

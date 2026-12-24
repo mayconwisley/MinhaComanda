@@ -36,11 +36,14 @@ internal sealed class TabPage : ContentPage
     private void Build()
     {
         var titleBlock = new VerticalStackLayout { Spacing = 4 };
-        titleBlock.Children.Add(new Label { Text = _tab.EstablishmentName, FontSize = 24, FontAttributes = FontAttributes.Bold });
+        var establishmentTitle = new Label { Text = _tab.EstablishmentName, FontSize = 24, FontAttributes = FontAttributes.Bold };
+        SemanticProperties.SetHeadingLevel(establishmentTitle, SemanticHeadingLevel.Level1);
+        titleBlock.Children.Add(establishmentTitle);
         titleBlock.Children.Add(new Label { Text = $"{_tab.Participants.Count(person => person.IsActive)} pessoas ativas · {(_tab.IsClosed ? "Encerrada" : "Em andamento")}", FontSize = 13, TextColor = MutedColor });
         var header = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 12 };
         header.Add(titleBlock, 0, 0);
-        var backButton = new Button { Text = "←", FontSize = 25, WidthRequest = 48, HeightRequest = 48, BackgroundColor = Colors.Transparent, TextColor = ForegroundColor, Padding = new Thickness(0, 0, 10, 4), VerticalOptions = LayoutOptions.Center };
+        var backButton = new Button { Text = "←", FontSize = 38, WidthRequest = 56, HeightRequest = 56, BackgroundColor = Colors.Transparent, TextColor = ForegroundColor, Padding = 0, VerticalOptions = LayoutOptions.Center };
+        SemanticProperties.SetDescription(backButton, "Voltar ao painel");
         backButton.Clicked += async (_, _) => await Navigation.PopModalAsync();
         header.Add(backButton, 1, 0);
 
@@ -54,7 +57,9 @@ internal sealed class TabPage : ContentPage
         var content = new VerticalStackLayout { Padding = new Thickness(20, 24, 20, 36), Spacing = 18 };
         content.Children.Add(header);
         content.Children.Add(actions);
-        content.Children.Add(new Label { Text = "ITENS DA COMANDA", FontSize = 18, FontAttributes = FontAttributes.Bold });
+        var itemsHeading = new Label { Text = "ITENS DA COMANDA", FontSize = 18, FontAttributes = FontAttributes.Bold };
+        SemanticProperties.SetHeadingLevel(itemsHeading, SemanticHeadingLevel.Level2);
+        content.Children.Add(itemsHeading);
         content.Children.Add(_items);
         var totals = new VerticalStackLayout { Spacing = 9, Padding = new Thickness(17), BackgroundColor = CardColor };
         totals.Children.Add(_grossTotalLabel);
@@ -64,7 +69,9 @@ internal sealed class TabPage : ContentPage
         content.Children.Add(totalsCard);
         content.Children.Add(new BoxView { HeightRequest = 1, Color = Color.FromArgb("#858C87"), Opacity = 0.3, Margin = new Thickness(0, 4) });
         var peopleHeader = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
-        peopleHeader.Add(new Label { Text = "PESSOAS NA MESA", FontSize = 12, CharacterSpacing = 1, FontAttributes = FontAttributes.Bold, TextColor = AccentColor, VerticalOptions = LayoutOptions.Center }, 0, 0);
+        var peopleHeading = new Label { Text = "PESSOAS NA MESA", FontSize = 12, CharacterSpacing = 1, FontAttributes = FontAttributes.Bold, TextColor = AccentColor, VerticalOptions = LayoutOptions.Center };
+        SemanticProperties.SetHeadingLevel(peopleHeading, SemanticHeadingLevel.Level2);
+        peopleHeader.Add(peopleHeading, 0, 0);
         if (!_tab.IsClosed)
         {
             var addPerson = new Button { Text = "+ Pessoa", CornerRadius = 10, Padding = new Thickness(11, 6), FontSize = 12 };
@@ -85,6 +92,10 @@ internal sealed class TabPage : ContentPage
     private Button ActionButton(string text, Func<Task> action)
     {
         var button = new Button { Text = text, CornerRadius = 12, Padding = new Thickness(14, 9) };
+        SemanticProperties.SetDescription(button, text.TrimStart('+', ' '));
+        SemanticProperties.SetHint(button, text.Contains("Fechar", StringComparison.OrdinalIgnoreCase)
+            ? "Encerra esta comanda e registra os valores finais."
+            : "Executa esta ação na comanda aberta.");
         button.Clicked += async (_, _) =>
         {
             await action();
@@ -105,9 +116,10 @@ internal sealed class TabPage : ContentPage
         _remainingTotalLabel.Text = $"Restante a pagar: {remainingTotal.ToString("C", culture)}";
         _items.Children.Clear();
         _people.Children.Clear();
+        var participantTotals = TabCalculations.CalculateParticipantTotals(_tab);
         foreach (var person in _tab.Participants)
         {
-            var consumed = TabCalculations.CalculateParticipantTotal(_tab, person.Id);
+            var consumed = participantTotals[person.Id];
             var balance = _tab.IsClosed ? 0m : consumed - person.SettledAmount;
             var personContent = new Grid
             {
@@ -132,6 +144,8 @@ internal sealed class TabPage : ContentPage
             if (!_tab.IsClosed && person.IsActive)
             {
                 var settleButton = new Button { Text = "Quitar e sair", FontSize = 11, Padding = new Thickness(10, 6), CornerRadius = 9, VerticalOptions = LayoutOptions.Center };
+                SemanticProperties.SetDescription(settleButton, $"Registrar quitação de {person.Name}");
+                SemanticProperties.SetHint(settleButton, $"Confirma o pagamento de {balance.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))} e encerra a participação desta pessoa.");
                 settleButton.Clicked += async (_, _) => await SettleParticipantAsync(person, balance);
                 personContent.Add(settleButton, 1, 0);
                 Grid.SetRowSpan(settleButton, 2);
@@ -170,9 +184,14 @@ internal sealed class TabPage : ContentPage
             row.Add(new Label { Text = $"{item.UnitPrice.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))} cada · {participantSummary} pessoa(s)", FontSize = 12, TextColor = MutedColor }, 0, 1);
 
             var controls = new HorizontalStackLayout { Spacing = 4, VerticalOptions = LayoutOptions.Center };
-            var minus = new Button { Text = "−", WidthRequest = 42, Padding = 0, CornerRadius = 10, IsEnabled = !_tab.IsClosed && totalQuantity > 0 };
+            var minus = new Button { Text = "−", WidthRequest = 44, Padding = 0, CornerRadius = 10, IsEnabled = !_tab.IsClosed && totalQuantity > 0 };
+            SemanticProperties.SetDescription(minus, $"Diminuir a quantidade de {item.Description}");
+            SemanticProperties.SetHint(minus, $"Quantidade atual: {totalQuantity}.");
             var quantity = new Label { Text = totalQuantity.ToString(), WidthRequest = 28, HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center, FontAttributes = FontAttributes.Bold };
-            var plus = new Button { Text = "+", WidthRequest = 42, Padding = 0, CornerRadius = 10, IsEnabled = !_tab.IsClosed };
+            SemanticProperties.SetDescription(quantity, $"Quantidade de {item.Description}: {totalQuantity}");
+            var plus = new Button { Text = "+", WidthRequest = 44, Padding = 0, CornerRadius = 10, IsEnabled = !_tab.IsClosed };
+            SemanticProperties.SetDescription(plus, $"Aumentar a quantidade de {item.Description}");
+            SemanticProperties.SetHint(plus, "A nova unidade será dividida entre as pessoas ativas.");
             minus.Clicked += async (_, _) => await RemoveLatestUnitAsync(batches);
             plus.Clicked += async (_, _) => await AddUnitForCurrentGroupAsync(item);
             controls.Children.Add(minus);
@@ -183,10 +202,6 @@ internal sealed class TabPage : ContentPage
             var card = new Border { Padding = 14, StrokeThickness = 0, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 17 }, BackgroundColor = CardColor, Content = row };
             if (!_tab.IsClosed)
             {
-                var editPrice = new TapGestureRecognizer();
-                editPrice.Tapped += async (_, _) => await EditUnitPriceAsync(item);
-                card.GestureRecognizers.Add(editPrice);
-
                 var addForGroup = new Button
                 {
                     Text = "+ Unidade para pessoas...",
@@ -196,9 +211,23 @@ internal sealed class TabPage : ContentPage
                     HorizontalOptions = LayoutOptions.Start,
                     Margin = new Thickness(0, 8, 0, 0)
                 };
+                SemanticProperties.SetDescription(addForGroup, $"Adicionar unidade de {item.Description} para pessoas selecionadas");
+                SemanticProperties.SetHint(addForGroup, "Abre a seleção das pessoas que dividirão esta unidade.");
                 addForGroup.Clicked += async (_, _) => await AddUnitForSelectedPeopleAsync(item);
                 var itemContent = new VerticalStackLayout { Spacing = 0 };
                 itemContent.Children.Add(row);
+                var editPriceButton = new Button
+                {
+                    Text = "Editar preço",
+                    FontSize = 12,
+                    BackgroundColor = Colors.Transparent,
+                    TextColor = AccentColor,
+                    HorizontalOptions = LayoutOptions.Start,
+                    Padding = new Thickness(10, 8)
+                };
+                SemanticProperties.SetDescription(editPriceButton, $"Editar o preço unitário de {item.Description}");
+                editPriceButton.Clicked += async (_, _) => await EditUnitPriceAsync(item);
+                itemContent.Children.Add(editPriceButton);
                 itemContent.Children.Add(addForGroup);
                 card.Content = itemContent;
             }

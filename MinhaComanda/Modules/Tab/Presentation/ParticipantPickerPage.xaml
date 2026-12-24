@@ -1,4 +1,4 @@
-<ContentPage x:Class="MinhaComanda.ParticipantPickerPage"
+<ContentPage x:Class="MinhaComanda.ParticipantPickerPage" x:Name="Root"
              xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              BackgroundColor="{AppThemeBinding Light=#F5F7FB, Dark=#0B1020}"
@@ -6,10 +6,12 @@
     <Grid RowDefinitions="Auto,*,Auto">
         <VerticalStackLayout Grid.Row="0" Padding="22,20,22,12" Spacing="16">
             <Grid ColumnDefinitions="Auto,*">
-                <Button Text="←" Clicked="OnBackClicked" FontSize="27" Padding="0,0,12,4" WidthRequest="48" HeightRequest="48"
-                        BackgroundColor="Transparent" TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}" HorizontalOptions="Start" />
+                <Button Text="←" Clicked="OnBackClicked" FontSize="38" Padding="0" WidthRequest="56" HeightRequest="56"
+                        BackgroundColor="Transparent" TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}" HorizontalOptions="Start"
+                        SemanticProperties.Description="Voltar" SemanticProperties.Hint="Fecha a seleção sem aplicar alterações." />
                 <Label x:Name="PageTitle" Grid.Column="1" FontSize="21" FontAttributes="Bold"
-                       TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}" VerticalTextAlignment="Center" />
+                       TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}" VerticalTextAlignment="Center"
+                       SemanticProperties.HeadingLevel="Level1" />
             </Grid>
             <Label Text="Toque nas pessoas que vão dividir este item." FontSize="14"
                    TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" />
@@ -25,20 +27,17 @@
                             Stroke="{Binding CardStroke}" StrokeThickness="1"
                             StrokeShape="RoundRectangle 16">
                         <Border.GestureRecognizers>
-                            <TapGestureRecognizer Tapped="OnParticipantTapped" />
+                            <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=ToggleParticipantCommand}"
+                                                  CommandParameter="{Binding .}" />
                         </Border.GestureRecognizers>
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                             <Label Text="{Binding Name}" FontSize="16" FontAttributes="Bold"
                                    TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}"
                                    VerticalTextAlignment="Center" />
-                            <Border Grid.Column="1" WidthRequest="26" HeightRequest="26" Padding="0"
-                                    BackgroundColor="{Binding IndicatorBackground}"
-                                    Stroke="{Binding IndicatorStroke}" StrokeThickness="1.5"
-                                    StrokeShape="RoundRectangle 8">
-                                <Label Text="{Binding IndicatorText}" FontSize="16" FontAttributes="Bold"
-                                       TextColor="White" HorizontalTextAlignment="Center"
-                                       VerticalTextAlignment="Center" />
-                            </Border>
+                            <CheckBox Grid.Column="1" IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                      CheckedChanged="OnParticipantCheckedChanged"
+                                      SemanticProperties.Description="{Binding Name}"
+                                      SemanticProperties.Hint="Ative ou desative para incluir ou remover esta pessoa da divisão." />
                         </Grid>
                     </Border>
                 </DataTemplate>

@@ -24,6 +24,32 @@ public sealed class TabServiceTests
     }
 
     [Fact]
+    public async Task Dashboard_AveragePerTab_ExcludesTabsWithoutItems()
+    {
+        var service = new TabService(new InMemoryTabRepository());
+        var spentTab = await service.CreateAsync("Restaurante", ["Ana"], DateTimeOffset.UtcNow);
+        await service.AddItemAsync(spentTab.Id, "Jantar", 165.73m, 1, [spentTab.Participants.Single().Id]);
+        await service.CreateAsync("Café", ["Bia"], DateTimeOffset.UtcNow.AddMinutes(1));
+
+        var dashboard = await service.GetDashboardAsync();
+
+        Assert.Equal(2, dashboard.TabCount);
+        Assert.Equal(165.73m, dashboard.TotalSpent);
+        Assert.Equal(165.73m, dashboard.AveragePerTab);
+    }
+
+    [Fact]
+    public async Task Dashboard_AveragePerTab_IsZeroWhenAllTabsAreEmpty()
+    {
+        var service = new TabService(new InMemoryTabRepository());
+        await service.CreateAsync("Restaurante", ["Ana"], DateTimeOffset.UtcNow);
+
+        var dashboard = await service.GetDashboardAsync();
+
+        Assert.Equal(0m, dashboard.AveragePerTab);
+    }
+
+    [Fact]
     public async Task ClosedTab_RejectsAdditionalItems()
     {
         var service = new TabService(new InMemoryTabRepository());

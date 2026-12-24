@@ -14,6 +14,7 @@ public partial class MainPage : ContentPage
     {
         InitializeComponent();
         _tabs = tabs;
+        AppVersionLabel.Text = $"Versão {AppInfo.Current.VersionString}";
         ThemeButton.Text = Preferences.Default.Get("user-app-theme", "Auto");
         _selectedTheme = ThemeButton.Text switch
         {
@@ -21,6 +22,7 @@ public partial class MainPage : ContentPage
             "Claro" => AppTheme.Light,
             _ => AppTheme.Unspecified
         };
+        UpdateThemeButtonAccessibility();
         Loaded += OnPageLoaded;
     }
 
@@ -51,7 +53,7 @@ public partial class MainPage : ContentPage
         var dashboard = await _tabs.GetDashboardAsync();
         TotalSpentLabel.Text = FormatCurrency(dashboard.TotalSpent);
         TabCountLabel.Text = dashboard.TabCount.ToString(CultureInfo.GetCultureInfo("pt-BR"));
-        OpenCountLabel.Text = $"{dashboard.OpenTabCount} abertas";
+        OpenCountLabel.Text = dashboard.OpenTabCount == 1 ? "1 aberta" : $"{dashboard.OpenTabCount} abertas";
         AverageLabel.Text = FormatCurrency(dashboard.AveragePerTab);
         EmptyLabel.IsVisible = allTabs.Count == 0;
         var openTabs = allTabs.Where(tab => !tab.IsClosed).OrderByDescending(tab => tab.ArrivedAt).ToArray();
@@ -68,9 +70,8 @@ public partial class MainPage : ContentPage
                 $"{establishment.Visits} visita{(establishment.Visits == 1 ? "" : "s")} · média {FormatCurrency(establishment.Average)}",
                 FormatCurrency(establishment.Total)));
 
-        PeopleSummaryList.Children.Clear();
-        foreach (var tab in allTabs.OrderByDescending(tab => tab.ArrivedAt))
-            PeopleSummaryList.Children.Add(CreateTabPeopleSummary(tab));
+        BindableLayout.SetItemsSource(PeopleSummaryList,
+            allTabs.OrderByDescending(tab => tab.ArrivedAt).Select(CreateTabPeopleSummary).ToArray());
 
         TabsList.Children.Clear();
         foreach (var tab in allTabs.Where(tab => tab.IsClosed).OrderByDescending(tab => tab.ArrivedAt))
@@ -188,9 +189,19 @@ public partial class MainPage : ContentPage
             StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 18 },
             BackgroundColor = CardColor, Content = content
         };
-        var open = new TapGestureRecognizer();
-        open.Tapped += async (_, _) => await OpenTabAsync(tab);
-        header.GestureRecognizers.Add(open);
+        var openButton = new Button
+        {
+            Text = "Abrir comanda",
+            FontSize = 13,
+            HorizontalOptions = LayoutOptions.Start,
+            BackgroundColor = Colors.Transparent,
+            TextColor = AccentColor,
+            Padding = new Thickness(0, 8)
+        };
+        SemanticProperties.SetDescription(openButton, $"Abrir comanda de {tab.EstablishmentName}");
+        SemanticProperties.SetHint(openButton, $"Status: {status}. Total: {FormatCurrency(tab.Total)}.");
+        openButton.Clicked += async (_, _) => await OpenTabAsync(tab);
+        content.Children.Add(openButton);
         return card;
     }
 
@@ -236,39 +247,38 @@ public partial class MainPage : ContentPage
         };
     }
 
-    private Border CreateTabPeopleSummary(TabSnapshot tab)
+    private TabPeopleSummary CreateTabPeopleSummary(TabSnapshot tab)
     {
-        var content = new VerticalStackLayout { Spacing = 8 };
         var status = tab.IsClosed ? "Encerrada" : "Aberta";
-        content.Children.Add(new Label
-        {
-            Text = $"{tab.EstablishmentName} · {tab.ArrivedAt.ToLocalTime():dd/MM/yyyy} · {status}",
-            FontSize = 13,
-            FontAttributes = FontAttributes.Bold,
-            TextColor = ForegroundColor
-        });
-
-        foreach (var person in tab.Participants.OrderBy(person => person.Name, StringComparer.CurrentCultureIgnoreCase))
-        {
-            var consumed = TabCalculations.CalculateParticipantTotal(tab, person.Id);
-            var remaining = tab.IsClosed ? 0m : Math.Max(0m, consumed - person.SettledAmount);
-            content.Children.Add(new Label
+        var participantTotals = TabCalculations.CalculateParticipantTotals(tab);
+        var people = tab.Participants
+            .OrderBy(person => person.Name, StringComparer.CurrentCultureIgnoreCase)
+            .Select(person =>
             {
-                Text = $"{person.Name}{(person.IsActive ? string.Empty : " · saiu")}  |  Consumo {FormatCurrency(consumed)}  |  Falta {FormatCurrency(remaining)}",
-            FontSize = 12,
-            TextColor = MutedColor
-            });
-        }
+                var consumed = participantTotals[person.Id];
+                var remaining = tab.IsClosed ? 0m : Math.Max(0m, consumed - person.SettledAmount);
+                return new ParticipantSummaryLine(
+                    person.Name + (person.IsActive ? string.Empty : " · saiu"),
+                    FormatCurrency(consumed),
+                    FormatCurrency(remaining));
+            })
+            .ToArray();
 
-        return new Border
-        {
-            Padding = new Thickness(16, 14),
-            StrokeThickness = 0,
-            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 18 },
-            BackgroundColor = CardColor,
-            Content = content
-        };
+        return new TabPeopleSummary(
+            tab.EstablishmentName,
+            tab.ArrivedAt.ToLocalTime().ToString("dd/MM/yyyy", CultureInfo.GetCultureInfo("pt-BR")),
+            status,
+            FormatCurrency(tab.Total),
+            people);
     }
+
+    private sealed record TabPeopleSummary(
+        string EstablishmentName,
+        string DateText,
+        string Status,
+        string TotalText,
+        IReadOnlyCollection<ParticipantSummaryLine> People);
+    private sealed record ParticipantSummaryLine(string Name, string Consumption, string Remaining);
 
     private Color ForegroundColor => Application.Current?.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#F1F5F9") : Color.FromArgb("#172033");
     private Color MutedColor => Application.Current?.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#9AA8BF") : Color.FromArgb("#64748B");
@@ -282,8 +292,16 @@ public partial class MainPage : ContentPage
             application.UserAppTheme = _selectedTheme;
         var label = _selectedTheme switch { AppTheme.Dark => "Escuro", AppTheme.Light => "Claro", _ => "Auto" };
         ThemeButton.Text = label;
+        UpdateThemeButtonAccessibility();
         Preferences.Default.Set("user-app-theme", label);
         _ = RefreshAsync();
+    }
+
+    private void UpdateThemeButtonAccessibility()
+    {
+        var label = ThemeButton.Text;
+        SemanticProperties.SetDescription(ThemeButton, $"Tema atual: {label}.");
+        SemanticProperties.SetHint(ThemeButton, "Toque para alternar entre tema automático, claro e escuro.");
     }
 
     private static string FormatCurrency(decimal amount) =>

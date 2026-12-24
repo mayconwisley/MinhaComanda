@@ -15,6 +15,8 @@ public partial class EntryPromptPage : ContentPage
         InputEntry.Placeholder = placeholder;
         InputEntry.Text = initialValue;
         InputEntry.Keyboard = keyboard;
+        SemanticProperties.SetDescription(InputEntry, title);
+        SemanticProperties.SetHint(InputEntry, message);
     }
 
     public static async Task<string?> ShowAsync(INavigation navigation, string title, string message,

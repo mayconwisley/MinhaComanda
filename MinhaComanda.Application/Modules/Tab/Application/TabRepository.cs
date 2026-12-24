@@ -8,7 +8,6 @@ public interface ITabRepository
     Task<TabSnapshot?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
     Task SaveAsync(TabSnapshot tab, CancellationToken cancellationToken = default);
 }
-
 public sealed record DashboardSummary(
     int TabCount,
     int OpenTabCount,
@@ -123,8 +122,9 @@ public sealed class TabService(ITabRepository repository)
         if (tab.IsClosed) throw new InvalidOperationException("Esta comanda já está encerrada.");
         if (closedAt < tab.ArrivedAt) throw new ArgumentOutOfRangeException(nameof(closedAt), "O encerramento não pode ser anterior à chegada.");
 
+        var participantTotals = TabCalculations.CalculateParticipantTotals(tab);
         var settledParticipants = tab.Participants
-            .Select(person => person with { SettledAmount = TabCalculations.CalculateParticipantTotal(tab, person.Id) })
+            .Select(person => person with { SettledAmount = participantTotals[person.Id] })
             .ToArray();
         await repository.SaveAsync(tab with { ClosedAt = closedAt, Participants = settledParticipants }, cancellationToken);
     }
@@ -136,19 +136,24 @@ public sealed class TabService(ITabRepository repository)
             .Select(group => new EstablishmentSpending(group.Key, group.Count(), group.Sum(tab => tab.Total), group.Sum(tab => tab.Total) / group.Count()))
             .OrderByDescending(item => item.Total).ToArray();
 
-        var people = tabs.SelectMany(tab => tab.Participants.Select(person => new
+        var people = tabs.SelectMany(tab =>
             {
-                person.Name,
-                tab.Id,
-                Amount = TabCalculations.CalculateParticipantTotal(tab, person.Id)
-            }))
+                var participantTotals = TabCalculations.CalculateParticipantTotals(tab);
+                return tab.Participants.Select(person => new
+                {
+                    person.Name,
+                    tab.Id,
+                    Amount = participantTotals[person.Id]
+                });
+            })
             .GroupBy(person => person.Name, StringComparer.CurrentCultureIgnoreCase)
             .Select(group => new PersonSpending(group.Key, group.Select(person => person.Id).Distinct().Count(), group.Sum(person => person.Amount)))
             .OrderByDescending(person => person.Total).ToArray();
 
         var total = tabs.Sum(tab => tab.Total);
+        var tabsWithItemsCount = tabs.Count(tab => tab.Items.Count > 0);
         return new DashboardSummary(tabs.Count, tabs.Count(tab => !tab.IsClosed), total,
-            tabs.Count == 0 ? 0 : total / tabs.Count, establishments, people);
+            tabsWithItemsCount == 0 ? 0 : total / tabsWithItemsCount, establishments, people);
     }
 
     private async Task<TabSnapshot> GetRequiredTabAsync(Guid id, CancellationToken cancellationToken) =>
