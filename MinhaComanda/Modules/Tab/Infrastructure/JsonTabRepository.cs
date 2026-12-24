@@ -38,12 +38,30 @@ public sealed class JsonTabRepository : ITabRepository
             var index = tabs.FindIndex(existing => existing.Id == tab.Id);
             if (index < 0) tabs.Add(tab); else tabs[index] = tab;
 
-            var temporaryPath = $"{_filePath}.tmp";
-            await using (var stream = File.Create(temporaryPath))
-                await JsonSerializer.SerializeAsync(stream, tabs, JsonOptions, cancellationToken);
-            File.Move(temporaryPath, _filePath, overwrite: true);
+            await WriteAllAsync(tabs, cancellationToken);
         }
         finally { _gate.Release(); }
+    }
+
+    public async Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            var tabs = await ReadAllAsync(cancellationToken);
+            if (tabs.RemoveAll(tab => tab.Id == id) == 0) return false;
+            await WriteAllAsync(tabs, cancellationToken);
+            return true;
+        }
+        finally { _gate.Release(); }
+    }
+
+    private async Task WriteAllAsync(List<TabSnapshot> tabs, CancellationToken cancellationToken)
+    {
+        var temporaryPath = $"{_filePath}.tmp";
+        await using (var stream = File.Create(temporaryPath))
+            await JsonSerializer.SerializeAsync(stream, tabs, JsonOptions, cancellationToken);
+        File.Move(temporaryPath, _filePath, overwrite: true);
     }
 
     private async Task<List<TabSnapshot>> ReadAllAsync(CancellationToken cancellationToken)

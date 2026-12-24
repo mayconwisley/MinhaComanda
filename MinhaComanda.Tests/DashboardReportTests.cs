@@ -92,5 +92,8 @@ public sealed class DashboardReportTests
 
         public Task SaveAsync(TabSnapshot tab, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
+
+        public Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
     }
 }

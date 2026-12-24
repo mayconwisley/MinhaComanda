@@ -7,6 +7,7 @@ public interface ITabRepository
     Task<IReadOnlyCollection<TabSnapshot>> GetAllAsync(CancellationToken cancellationToken = default);
     Task<TabSnapshot?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
     Task SaveAsync(TabSnapshot tab, CancellationToken cancellationToken = default);
+    Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default);
 }
 public sealed record DashboardSummary(
     int TabCount,
@@ -23,6 +24,7 @@ public sealed class TabService(ITabRepository repository)
 {
     public Task<IReadOnlyCollection<TabSnapshot>> GetAllAsync(CancellationToken cancellationToken = default) => repository.GetAllAsync(cancellationToken);
     public Task<TabSnapshot?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) => repository.GetByIdAsync(id, cancellationToken);
+    public Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default) => repository.DeleteAsync(id, cancellationToken);
 
     public async Task<TabSnapshot> CreateAsync(string establishment, IEnumerable<string> participantNames, DateTimeOffset arrivedAt, CancellationToken cancellationToken = default)
     {

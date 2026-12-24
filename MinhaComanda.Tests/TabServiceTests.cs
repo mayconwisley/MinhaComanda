@@ -7,6 +7,19 @@ namespace MinhaComanda.Tests;
 public sealed class TabServiceTests
 {
     [Fact]
+    public async Task DeleteAsync_RemovesOnlyRequestedTab()
+    {
+        var service = new TabService(new InMemoryTabRepository());
+        var deleted = await service.CreateAsync("Café", ["Ana"], DateTimeOffset.UtcNow);
+        var retained = await service.CreateAsync("Bar", ["Bia"], DateTimeOffset.UtcNow);
+
+        Assert.True(await service.DeleteAsync(deleted.Id));
+        Assert.Null(await service.GetByIdAsync(deleted.Id));
+        Assert.NotNull(await service.GetByIdAsync(retained.Id));
+        Assert.False(await service.DeleteAsync(deleted.Id));
+    }
+
+    [Fact]
     public async Task Dashboard_GroupsEstablishmentsAndSplitsByItemParticipants()
     {
         var repository = new InMemoryTabRepository();
@@ -69,6 +82,9 @@ public sealed class TabServiceTests
 
         public Task<TabSnapshot?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
             Task.FromResult(_tabs.GetValueOrDefault(id));
+
+        public Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default) =>
+            Task.FromResult(_tabs.Remove(id));
 
         public Task SaveAsync(TabSnapshot tab, CancellationToken cancellationToken = default)
         {

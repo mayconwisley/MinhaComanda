@@ -16,6 +16,9 @@ internal sealed class TabPage : ContentPage
     private readonly Label _grossTotalLabel = new() { FontSize = 13 };
     private readonly Label _paidTotalLabel = new() { FontSize = 13 };
     private readonly Label _remainingTotalLabel = new() { FontSize = 20, FontAttributes = FontAttributes.Bold };
+    private readonly Label _headerStatus = new() { FontSize = 13 };
+    private readonly HorizontalStackLayout _actions = new() { Spacing = 8 };
+    private readonly Button _addPerson = new() { Text = "+ Pessoa", CornerRadius = 10, Padding = new Thickness(11, 6), FontSize = 12 };
     private TabSnapshot _tab;
 
     public TabPage(TabSnapshot tab, TabService service, Func<Task> refreshDashboard,
@@ -39,7 +42,8 @@ internal sealed class TabPage : ContentPage
         var establishmentTitle = new Label { Text = _tab.EstablishmentName, FontSize = 24, FontAttributes = FontAttributes.Bold };
         SemanticProperties.SetHeadingLevel(establishmentTitle, SemanticHeadingLevel.Level1);
         titleBlock.Children.Add(establishmentTitle);
-        titleBlock.Children.Add(new Label { Text = $"{_tab.Participants.Count(person => person.IsActive)} pessoas ativas · {(_tab.IsClosed ? "Encerrada" : "Em andamento")}", FontSize = 13, TextColor = MutedColor });
+        _headerStatus.TextColor = MutedColor;
+        titleBlock.Children.Add(_headerStatus);
         var header = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = 12 };
         header.Add(titleBlock, 1, 0);
         var backButton = new Button { Text = "←", FontSize = 38, WidthRequest = 56, HeightRequest = 56, BackgroundColor = Colors.Transparent, TextColor = ForegroundColor, Padding = 0, VerticalOptions = LayoutOptions.Center };
@@ -47,16 +51,12 @@ internal sealed class TabPage : ContentPage
         backButton.Clicked += async (_, _) => await Navigation.PopModalAsync();
         header.Add(backButton, 0, 0);
 
-        var actions = new HorizontalStackLayout { Spacing = 8 };
-        if (!_tab.IsClosed)
-        {
-            actions.Children.Add(ActionButton("+ Item", async () => await _addItem(_tab)));
-            actions.Children.Add(ActionButton("Fechar", async () => await _closeTab(_tab)));
-        }
+        _actions.Children.Add(ActionButton("+ Item", async () => await _addItem(_tab)));
+        _actions.Children.Add(ActionButton("Fechar", async () => await _closeTab(_tab)));
 
         var content = new VerticalStackLayout { Padding = new Thickness(20, 24, 20, 36), Spacing = 18 };
         content.Children.Add(header);
-        content.Children.Add(actions);
+        content.Children.Add(_actions);
         var itemsHeading = new Label { Text = "ITENS DA COMANDA", FontSize = 18, FontAttributes = FontAttributes.Bold };
         SemanticProperties.SetHeadingLevel(itemsHeading, SemanticHeadingLevel.Level2);
         content.Children.Add(itemsHeading);
@@ -72,21 +72,50 @@ internal sealed class TabPage : ContentPage
         var peopleHeading = new Label { Text = "PESSOAS NA MESA", FontSize = 12, CharacterSpacing = 1, FontAttributes = FontAttributes.Bold, TextColor = AccentColor, VerticalOptions = LayoutOptions.Center };
         SemanticProperties.SetHeadingLevel(peopleHeading, SemanticHeadingLevel.Level2);
         peopleHeader.Add(peopleHeading, 0, 0);
-        if (!_tab.IsClosed)
+        _addPerson.Clicked += async (_, _) =>
         {
-            var addPerson = new Button { Text = "+ Pessoa", CornerRadius = 10, Padding = new Thickness(11, 6), FontSize = 12 };
-            addPerson.Clicked += async (_, _) =>
-            {
-                await _addParticipant(_tab);
-                await ReloadAsync();
-            };
-            peopleHeader.Add(addPerson, 1, 0);
-        }
+            await _addParticipant(_tab);
+            await ReloadAsync();
+        };
+        peopleHeader.Add(_addPerson, 1, 0);
         content.Children.Add(peopleHeader);
         content.Children.Add(_people);
+        var deleteButton = new Button
+        {
+            Text = "Excluir comanda",
+            BackgroundColor = SecondaryActionColor,
+            TextColor = AccentColor,
+            CornerRadius = 14,
+            Margin = new Thickness(0, 12, 0, 0)
+        };
+        SemanticProperties.SetDescription(deleteButton, "Excluir permanentemente esta comanda.");
+        deleteButton.Clicked += async (_, _) => await DeleteTabAsync(deleteButton);
+        content.Children.Add(deleteButton);
 
         Content = new ScrollView { Content = content };
         RefreshItems();
+    }
+
+    private async Task DeleteTabAsync(Button button)
+    {
+        if (button.IsEnabled == false) return;
+        button.IsEnabled = false;
+        try
+        {
+            var confirmed = await DisplayAlertAsync("Excluir comanda",
+                $"Excluir permanentemente a comanda de {_tab.EstablishmentName}, incluindo itens e participantes? Esta ação não pode ser desfeita.",
+                "Excluir comanda", "Cancelar");
+            if (!confirmed) return;
+
+            await _service.DeleteAsync(_tabId);
+            await Navigation.PopModalAsync();
+            await _refreshDashboard();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            await DisplayAlertAsync("Não foi possível excluir", "Não foi possível atualizar o armazenamento local. Tente novamente.", "Entendi");
+        }
+        finally { button.IsEnabled = true; }
     }
 
     private Button ActionButton(string text, Func<Task> action)
@@ -124,6 +153,11 @@ internal sealed class TabPage : ContentPage
 
     private void RefreshItems()
     {
+        _headerStatus.Text = _tab.IsClosed
+            ? "Comanda encerrada · Somente leitura"
+            : $"{_tab.Participants.Count(person => person.IsActive)} pessoas ativas · Em andamento";
+        _actions.IsVisible = !_tab.IsClosed;
+        _addPerson.IsVisible = !_tab.IsClosed;
         var paidTotal = _tab.IsClosed ? _tab.Total : _tab.Participants.Sum(person => person.SettledAmount);
         var remainingTotal = _tab.IsClosed ? 0m : Math.Max(0m, _tab.Total - paidTotal);
         var culture = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");

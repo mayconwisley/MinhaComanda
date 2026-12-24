@@ -218,7 +218,7 @@ public partial class MainPage : ContentPage
 
     private async Task CloseTabAsync(TabSnapshot tab)
     {
-        var confirm = await DisplayAlertAsync("Fechar conta", $"Total lançado: {FormatCurrency(tab.Total)}. Encerrar esta comanda agora?", "Fechar", "Continuar aberta");
+        var confirm = await CloseTabPage.ShowAsync(Navigation, tab);
         if (!confirm) return;
         await _tabs.CloseAsync(tab.Id, DateTimeOffset.Now);
         await RefreshAsync();
