@@ -8,3 +8,26 @@
 # Arquivos gerados pelo sistema operacional
 .DS_Store
 Thumbs.db
+
+# Resultados de testes e cobertura
+**/TestResults/
+**/coverage/
+*.trx
+*.coverage
+*.coveragexml
+
+# Pacotes gerados pelo instalador
+/artefatos/
+*.apk
+*.aab
+
+# Chaves de assinatura e configurações locais sensíveis
+*.keystore
+*.jks
+*.pfx
+.env
+.env.*
+!.env.example
+
+# Anexos temporários do Codex
+/.codex-attachments/
