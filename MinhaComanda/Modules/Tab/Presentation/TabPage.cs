@@ -14,6 +14,7 @@ internal sealed class TabPage : ContentPage
     private readonly VerticalStackLayout _items = new() { Spacing = 10 };
     private readonly VerticalStackLayout _people = new() { Spacing = 6 };
     private readonly Label _grossTotalLabel = new() { FontSize = 13 };
+    private readonly Label _itemCountLabel = new() { FontSize = 13 };
     private readonly Label _paidTotalLabel = new() { FontSize = 13 };
     private readonly Label _remainingTotalLabel = new() { FontSize = 20, FontAttributes = FontAttributes.Bold };
     private readonly Label _headerStatus = new() { FontSize = 13 };
@@ -103,6 +104,7 @@ internal sealed class TabPage : ContentPage
         content.Children.Add(_items);
         var totals = new VerticalStackLayout { Spacing = 12, Padding = new Thickness(18), BackgroundColor = CardColor };
         totals.Children.Add(new Label { Text = "Resumo financeiro", FontSize = 18, FontAttributes = FontAttributes.Bold, TextColor = ForegroundColor });
+        totals.Children.Add(AmountRow("Total de unidades", _itemCountLabel));
         totals.Children.Add(AmountRow("Total da comanda", _grossTotalLabel));
         totals.Children.Add(AmountRow("Valor quitado", _paidTotalLabel));
         totals.Children.Add(new BoxView { HeightRequest = 1, Color = MutedColor, Opacity = 0.3 });
@@ -219,6 +221,7 @@ internal sealed class TabPage : ContentPage
         var remainingTotal = _tab.IsClosed ? 0m : Math.Max(0m, _tab.Total - paidTotal);
         var culture = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
         _grossTotalLabel.Text = _tab.Total.ToString("C", culture);
+        _itemCountLabel.Text = _tab.Items.Sum(item => (long)item.Quantity).ToString("N0", culture);
         _paidTotalLabel.Text = paidTotal.ToString("C", culture);
         _remainingTotalLabel.Text = remainingTotal.ToString("C", culture);
         _items.Children.Clear();
@@ -280,15 +283,13 @@ internal sealed class TabPage : ContentPage
             return;
         }
 
-        var itemGroups = _tab.Items
-            .GroupBy(item => (Description: item.Description.Trim().ToUpperInvariant(), item.UnitPrice))
-            .ToArray();
+        var itemGroups = TabItemGroups.Create(_tab.Items);
 
         foreach (var group in itemGroups)
         {
-            var batches = group.ToArray();
-            var item = batches[0];
-            var totalQuantity = batches.Sum(batch => batch.Quantity);
+            var batches = group.Batches;
+            var item = batches[^1];
+            var totalQuantity = group.Quantity;
             var participationGroups = ItemParticipationGroups.Create(batches);
             var participantSummary = string.Join(" · ", participationGroups.Select(participation =>
             {
@@ -312,7 +313,7 @@ internal sealed class TabPage : ContentPage
             }, 0, 0);
             itemHeader.Add(new Label
             {
-                Text = (item.UnitPrice * totalQuantity).ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR")),
+                Text = group.Total.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR")),
                 FontAttributes = FontAttributes.Bold,
                 FontSize = 17,
                 TextColor = AccentColor,
@@ -322,7 +323,9 @@ internal sealed class TabPage : ContentPage
             itemContent.Children.Add(itemHeader);
             itemContent.Children.Add(new Label
             {
-                Text = _tab.IsClosed
+                Text = group.HasMultiplePrices
+                    ? $"Quantidade: {totalQuantity} · Preços: {string.Join(" / ", batches.Select(batch => batch.UnitPrice).Distinct().Select(price => price.ToString("C", culture)))}"
+                    : _tab.IsClosed
                     ? $"Quantidade: {totalQuantity} · {item.UnitPrice.ToString("C", culture)} por unidade"
                     : $"{item.UnitPrice.ToString("C", culture)} por unidade · {participantSummary}",
                 FontSize = 12,
@@ -381,8 +384,8 @@ internal sealed class TabPage : ContentPage
                     TextColor = AccentColor
                 };
                 SemanticProperties.SetDescription(plus, $"Aumentar a quantidade de {item.Description}");
-                SemanticProperties.SetHint(plus, "A nova unidade será dividida entre as pessoas ativas.");
-                plus.Clicked += async (_, _) => await AddUnitForCurrentGroupAsync(item);
+                SemanticProperties.SetHint(plus, "A nova unidade usa o preço do último lançamento e será dividida entre as pessoas ativas.");
+                plus.Clicked += async (_, _) => await AddUnitForCurrentGroupAsync(group);
                 quantityControl.Children.Add(plus);
             }
             if (_tab.IsClosed)
@@ -407,12 +410,12 @@ internal sealed class TabPage : ContentPage
                 actions.Add(editDescriptionButton, 0, 0);
 
                 var editPriceButton = ItemActionButton("Editar preço", $"Editar o preço unitário de {item.Description}");
-                editPriceButton.Clicked += async (_, _) => await EditUnitPriceAsync(item);
+                editPriceButton.Clicked += async (_, _) => await EditUnitPriceAsync(group);
                 actions.Add(editPriceButton, 1, 0);
 
                 var addForGroup = ItemActionButton("＋ Unidade", $"Adicionar unidade de {item.Description} para pessoas selecionadas");
                 SemanticProperties.SetHint(addForGroup, "Abre a seleção das pessoas que dividirão esta unidade.");
-                addForGroup.Clicked += async (_, _) => await AddUnitForSelectedPeopleAsync(item);
+                addForGroup.Clicked += async (_, _) => await AddUnitForSelectedPeopleAsync(group);
                 actions.Add(addForGroup, 2, 0);
                 itemContent.Children.Add(actions);
             }
@@ -505,8 +508,19 @@ internal sealed class TabPage : ContentPage
         await _refreshDashboard();
     }
 
-    private async Task AddUnitForSelectedPeopleAsync(OrderItemSnapshot item)
+    private async Task<bool> ConfirmUnitPriceAsync(TabItemGroup group)
     {
+        if (!group.HasMultiplePrices) return true;
+        var item = group.Batches[^1];
+        var price = item.UnitPrice.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"));
+        return await MessagePage.ConfirmAsync(Navigation, "Adicionar unidade",
+            $"Este item tem preços diferentes. Adicionar uma unidade de {item.Description} pelo último preço, {price}?", "Adicionar");
+    }
+
+    private async Task AddUnitForSelectedPeopleAsync(TabItemGroup group)
+    {
+        if (!await ConfirmUnitPriceAsync(group)) return;
+        var item = group.Batches[^1];
         var activeParticipants = _tab.Participants.Where(person => person.IsActive).ToArray();
         var selectedIds = await ParticipantPickerPage.ShowAsync(Navigation,
             $"Quem divide a próxima unidade de {item.Description}?", activeParticipants);
@@ -517,8 +531,10 @@ internal sealed class TabPage : ContentPage
         await _refreshDashboard();
     }
 
-    private async Task AddUnitForCurrentGroupAsync(OrderItemSnapshot item)
+    private async Task AddUnitForCurrentGroupAsync(TabItemGroup group)
     {
+        if (!await ConfirmUnitPriceAsync(group)) return;
+        var item = group.Batches[^1];
         // A unidade nova usa as pessoas cadastradas agora; as unidades antigas mantêm seu grupo original.
         var participantIds = _tab.Participants.Where(person => person.IsActive).Select(person => person.Id).ToArray();
         await _service.AddItemAsync(_tabId, item.Description, item.UnitPrice, 1, participantIds);
@@ -535,10 +551,14 @@ internal sealed class TabPage : ContentPage
     private async Task<TabSnapshot> GetTabAsync() =>
         await _service.GetByIdAsync(_tabId) ?? throw new InvalidOperationException("Comanda não encontrada.");
 
-    private async Task EditUnitPriceAsync(OrderItemSnapshot item)
+    private async Task EditUnitPriceAsync(TabItemGroup group)
     {
-        var input = await EntryPromptPage.ShowAsync(Navigation, "Editar preço", $"Preço unitário de {item.Description}.", "Salvar",
-            "0,00", item.UnitPrice.ToString("0.00", System.Globalization.CultureInfo.GetCultureInfo("pt-BR")), Keyboard.Numeric);
+        var item = group.Batches[0];
+        var initialPrice = group.HasMultiplePrices ? null
+            : item.UnitPrice.ToString("0.00", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"));
+        var input = await EntryPromptPage.ShowAsync(Navigation, "Editar preço",
+            $"O novo preço unitário será aplicado às {group.Quantity} unidades de {item.Description}.", "Salvar",
+            "0,00", initialPrice, Keyboard.Numeric);
         if (string.IsNullOrWhiteSpace(input)) return;
         if (!MoneyInputParser.TryParse(input, out var price) || price < 0)
         {
@@ -546,7 +566,15 @@ internal sealed class TabPage : ContentPage
             return;
         }
 
-        await _service.UpdateItemPriceAsync(_tabId, item.Id, price);
+        try
+        {
+            await _service.UpdateItemPricesAsync(_tabId, group.Batches.Select(batch => batch.Id).ToArray(), price);
+        }
+        catch (InvalidOperationException exception)
+        {
+            await MessagePage.ShowAsync(Navigation, "Não foi possível alterar o preço", exception.Message);
+            return;
+        }
         _tab = await GetTabAsync();
         RefreshItems();
         await _refreshDashboard();

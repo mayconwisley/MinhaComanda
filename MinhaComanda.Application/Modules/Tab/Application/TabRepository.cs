@@ -67,17 +67,26 @@ public sealed class TabService(ITabRepository repository)
         await repository.SaveAsync(tab with { Items = items }, cancellationToken);
     }
 
-    public async Task UpdateItemPriceAsync(Guid tabId, Guid itemId, decimal unitPrice, CancellationToken cancellationToken = default)
+    public Task UpdateItemPriceAsync(Guid tabId, Guid itemId, decimal unitPrice, CancellationToken cancellationToken = default) =>
+        UpdateItemPricesAsync(tabId, [itemId], unitPrice, cancellationToken);
+
+    public async Task UpdateItemPricesAsync(Guid tabId, IReadOnlyCollection<Guid> itemIds, decimal unitPrice, CancellationToken cancellationToken = default)
     {
         if (unitPrice < 0) throw new ArgumentOutOfRangeException(nameof(unitPrice), "O preço não pode ser negativo.");
+        var ids = itemIds.Distinct().ToHashSet();
+        if (ids.Count == 0 || ids.Contains(Guid.Empty)) throw new ArgumentException("Selecione itens válidos.", nameof(itemIds));
         var tab = await GetRequiredTabAsync(tabId, cancellationToken);
         if (tab.IsClosed) throw new InvalidOperationException("Não é possível alterar uma comanda encerrada.");
-        if (tab.Items.All(item => item.Id != itemId)) throw new InvalidOperationException("Item não encontrado.");
+        if (tab.Items.Count(item => ids.Contains(item.Id)) != ids.Count) throw new InvalidOperationException("Item não encontrado.");
+        var settledIds = tab.Participants.Where(person => !person.IsActive).Select(person => person.Id).ToHashSet();
+        if (tab.Items.Any(item => ids.Contains(item.Id) && item.UnitPrice != unitPrice && item.ParticipantIds.Any(settledIds.Contains)))
+            throw new InvalidOperationException("O item inclui uma pessoa que já quitou. Seu preço deve ser preservado.");
 
-        await repository.SaveAsync(tab with
+        var updated = tab with
         {
-            Items = tab.Items.Select(item => item.Id == itemId ? item with { UnitPrice = unitPrice } : item).ToArray()
-        }, cancellationToken);
+            Items = tab.Items.Select(item => ids.Contains(item.Id) ? item with { UnitPrice = unitPrice } : item).ToArray()
+        };
+        await repository.SaveAsync(updated, cancellationToken);
     }
 
     public async Task UpdateItemDescriptionAsync(Guid tabId, IReadOnlyCollection<Guid> itemIds, string? description, CancellationToken cancellationToken = default)
