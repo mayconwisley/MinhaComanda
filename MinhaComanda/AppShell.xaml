@@ -3,6 +3,6 @@
     xmlns:local="clr-namespace:MinhaComanda"
     Title="MinhaComanda">
 
-    <ShellContent Title="Home" Route="MainPage" />
+    <ShellContent x:Name="MainShellContent" Title="Home" Route="MainPage" />
 
 </Shell>

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Diagnostics;
 using MinhaComanda.Modules.Tab.Application;
 using MinhaComanda.Modules.Tab.Domain;
 
@@ -20,8 +21,28 @@ public partial class MainPage : ContentPage
             "Claro" => AppTheme.Light,
             _ => AppTheme.Unspecified
         };
-        Application.Current!.UserAppTheme = _selectedTheme;
-        Loaded += async (_, _) => await RefreshAsync();
+        Loaded += OnPageLoaded;
+    }
+
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+
+        if (Application.Current is { } application)
+            application.UserAppTheme = _selectedTheme;
+    }
+
+    private async void OnPageLoaded(object? sender, EventArgs e)
+    {
+        try
+        {
+            await RefreshAsync();
+        }
+        catch (Exception exception)
+        {
+            Debug.WriteLine($"Falha ao carregar o dashboard: {exception}");
+            await DisplayAlertAsync("Não foi possível carregar", exception.Message, "Fechar");
+        }
     }
 
     private async Task RefreshAsync()
@@ -59,8 +80,9 @@ public partial class MainPage : ContentPage
 
         try
         {
-            await _tabs.CreateAsync(establishment, peopleText.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries), DateTimeOffset.Now);
+            var createdTab = await _tabs.CreateAsync(establishment, peopleText.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries), DateTimeOffset.Now);
             await RefreshAsync();
+            await OpenTabAsync(createdTab);
         }
         catch (ArgumentException exception)
         {
@@ -70,13 +92,8 @@ public partial class MainPage : ContentPage
 
     private async Task OpenTabAsync(TabSnapshot tab)
     {
-        var status = tab.IsClosed ? $"Encerrada às {tab.ClosedAt!.Value.ToLocalTime():HH:mm}" : "Em andamento";
-        var actions = tab.IsClosed ? new[] { "Ver detalhes" } : new[] { "Adicionar item", "Fechar conta" };
-        var action = await DisplayActionSheetAsync($"{tab.EstablishmentName} · {status}", "Voltar", null, actions);
-
-        if (!tab.IsClosed && action == "Adicionar item") await AddItemAsync(tab);
-        else if (!tab.IsClosed && action == "Fechar conta") await CloseTabAsync(tab);
-        else if (action == "Ver detalhes") await ShowDetailsAsync(tab);
+        var latest = (await _tabs.GetAllAsync()).SingleOrDefault(item => item.Id == tab.Id) ?? tab;
+        await Navigation.PushModalAsync(new TabPage(latest, _tabs, RefreshAsync, AddItemAsync, AddParticipantAsync, CloseTabAsync));
     }
 
     private async Task AddItemAsync(TabSnapshot tab)
@@ -96,14 +113,49 @@ public partial class MainPage : ContentPage
             return;
         }
 
-        var participantIds = new List<Guid>();
-        foreach (var person in tab.Participants)
-            if (await DisplayAlertAsync("Quem consumiu?", $"{person.Name} participa deste item?", "Sim", "Não"))
-                participantIds.Add(person.Id);
-        if (participantIds.Count == 0) return;
+        var participantIds = await SelectParticipantsAsync(tab.Participants);
+        if (participantIds is null) return;
 
         await _tabs.AddItemAsync(tab.Id, description, price, quantity, participantIds);
         await RefreshAsync();
+    }
+
+    private async Task AddParticipantAsync(TabSnapshot tab)
+    {
+        var name = await DisplayPromptAsync("Adicionar pessoa", "Nome da pessoa que chegou", "Adicionar", "Cancelar", "Ex.: Marina");
+        if (string.IsNullOrWhiteSpace(name)) return;
+
+        try
+        {
+            await _tabs.AddParticipantAsync(tab.Id, name);
+            await RefreshAsync();
+        }
+        catch (ArgumentException exception)
+        {
+            await DisplayAlertAsync("Não foi possível adicionar", exception.Message, "Entendi");
+        }
+    }
+
+    private async Task<IReadOnlyCollection<Guid>?> SelectParticipantsAsync(IReadOnlyCollection<ParticipantSnapshot> participants)
+    {
+        // Por padrão, o pedido é compartilhado por toda a mesa; desmarque exceções como quem não bebeu.
+        var selected = participants.Select(person => person.Id).ToHashSet();
+        while (true)
+        {
+            var options = participants.Select(person => $"{(selected.Contains(person.Id) ? "☑" : "☐")} {person.Name}")
+                .Append("Confirmar seleção").ToArray();
+            var choice = await DisplayActionSheetAsync("Quem consumiu este item?", "Cancelar", null, options);
+            if (choice == "Cancelar" || choice is null) return null;
+            if (choice == "Confirmar seleção")
+            {
+                if (selected.Count > 0) return selected.ToArray();
+                await DisplayAlertAsync("Selecione alguém", "O item precisa ter ao menos uma pessoa.", "Entendi");
+                continue;
+            }
+
+            var person = participants.FirstOrDefault(person => choice.EndsWith(person.Name, StringComparison.Ordinal));
+            if (person is not null && !selected.Add(person.Id)) selected.Remove(person.Id);
+        }
     }
 
     private async Task CloseTabAsync(TabSnapshot tab)
@@ -126,8 +178,9 @@ public partial class MainPage : ContentPage
     private View CreateTabCard(TabSnapshot tab)
     {
         var status = tab.IsClosed ? "Encerrada" : "Aberta";
-        var grid = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
-        grid.Add(new VerticalStackLayout
+        var content = new VerticalStackLayout { Spacing = 10 };
+        var header = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
+        header.Add(new VerticalStackLayout
         {
             Spacing = 3,
             Children =
@@ -136,17 +189,40 @@ public partial class MainPage : ContentPage
                 new Label { Text = $"{tab.ArrivedAt.ToLocalTime():dd/MM/yyyy HH:mm} · {tab.Participants.Count} pessoas · {status}", FontSize = 11, TextColor = Color.FromArgb("#858C87") }
             }
         }, 0, 0);
-        grid.Add(new Label { Text = FormatCurrency(tab.Total), FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = AccentColor, VerticalOptions = LayoutOptions.Center }, 1, 0);
+        header.Add(new Label { Text = FormatCurrency(tab.Total), FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = AccentColor, VerticalOptions = LayoutOptions.Center }, 1, 0);
+        content.Children.Add(header);
+
         var card = new Border
         {
             Padding = new Thickness(14, 12), StrokeThickness = 0,
             StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 13 },
-            BackgroundColor = CardColor, Content = grid
+            BackgroundColor = CardColor, Content = content
         };
-        var tap = new TapGestureRecognizer();
-        tap.Tapped += async (_, _) => await OpenTabAsync(tab);
-        card.GestureRecognizers.Add(tap);
+        var open = new TapGestureRecognizer();
+        open.Tapped += async (_, _) => await OpenTabAsync(tab);
+        header.GestureRecognizers.Add(open);
         return card;
+    }
+
+    private async Task ChangeItemQuantityAsync(Guid tabId, OrderItemSnapshot item, int quantity)
+    {
+        if (quantity == 0 && !await DisplayAlertAsync("Remover item", $"Remover {item.Description} da comanda?", "Remover", "Manter")) return;
+        await _tabs.UpdateItemQuantityAsync(tabId, item.Id, quantity);
+        await RefreshAsync();
+    }
+
+    private async Task EditItemPriceAsync(Guid tabId, OrderItemSnapshot item)
+    {
+        var value = await DisplayPromptAsync("Editar preço", $"Preço unitário de {item.Description}", "Salvar", "Cancelar",
+            item.UnitPrice.ToString("0.00", CultureInfo.GetCultureInfo("pt-BR")), keyboard: Keyboard.Numeric);
+        if (string.IsNullOrWhiteSpace(value)) return;
+        if (!TryParseMoney(value, out var price) || price < 0)
+        {
+            await DisplayAlertAsync("Preço inválido", "Informe um valor igual ou maior que zero.", "Entendi");
+            return;
+        }
+        await _tabs.UpdateItemPriceAsync(tabId, item.Id, price);
+        await RefreshAsync();
     }
 
     private Border CreateSummaryCard(string title, string subtitle, string value)
@@ -170,14 +246,15 @@ public partial class MainPage : ContentPage
         };
     }
 
-    private Color ForegroundColor => Application.Current!.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#F1F3F1") : Color.FromArgb("#202522");
-    private Color CardColor => Application.Current!.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#191E1A") : Colors.White;
+    private Color ForegroundColor => Application.Current?.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#F1F3F1") : Color.FromArgb("#202522");
+    private Color CardColor => Application.Current?.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#191E1A") : Colors.White;
     private static Color AccentColor => Color.FromArgb("#5E8B68");
 
     private void OnThemeClicked(object? sender, EventArgs e)
     {
         _selectedTheme = _selectedTheme switch { AppTheme.Unspecified => AppTheme.Dark, AppTheme.Dark => AppTheme.Light, _ => AppTheme.Unspecified };
-        Application.Current!.UserAppTheme = _selectedTheme;
+        if (Application.Current is { } application)
+            application.UserAppTheme = _selectedTheme;
         var label = _selectedTheme switch { AppTheme.Dark => "Escuro", AppTheme.Light => "Claro", _ => "Auto" };
         ThemeButton.Text = label;
         Preferences.Default.Set("user-app-theme", label);

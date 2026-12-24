@@ -19,6 +19,7 @@ namespace MinhaComanda
 			builder.Services.AddSingleton<ITabRepository, JsonTabRepository>();
 			builder.Services.AddSingleton<TabService>();
 			builder.Services.AddSingleton<MainPage>();
+			builder.Services.AddSingleton<AppShell>();
 
 #if DEBUG
 			builder.Logging.AddDebug();

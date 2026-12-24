@@ -5,8 +5,7 @@ namespace MinhaComanda
 		public AppShell(MainPage mainPage)
 		{
 			InitializeComponent();
-			var shellContent = Items[0].Items[0].Items[0];
-			shellContent.Content = mainPage;
+			MainShellContent.Content = mainPage;
 		}
 	}
 }

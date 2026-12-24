@@ -13,4 +13,4 @@ public sealed record TabSnapshot(
 }
 
 public sealed record ParticipantSnapshot(Guid Id, string Name);
-public sealed record OrderItemSnapshot(string Description, decimal UnitPrice, int Quantity, IReadOnlyCollection<Guid> ParticipantIds);
+public sealed record OrderItemSnapshot(Guid Id, string Description, decimal UnitPrice, int Quantity, IReadOnlyCollection<Guid> ParticipantIds);

@@ -44,9 +44,58 @@ public sealed class TabService(ITabRepository repository)
         if (!result.IsSuccess) throw new ArgumentException(string.Join(" ", result.Errors.Select(error => error.Message)));
         await repository.SaveAsync(tab with
         {
-            Items = tab.Items.Append(new OrderItemSnapshot(result.Value!.Description, result.Value.UnitPrice,
+            Items = tab.Items.Append(new OrderItemSnapshot(Guid.NewGuid(), result.Value!.Description, result.Value.UnitPrice,
                 result.Value.Quantity, result.Value.ParticipantIds)).ToArray()
         }, cancellationToken);
+    }
+
+    public async Task UpdateItemQuantityAsync(Guid tabId, Guid itemId, int quantity, CancellationToken cancellationToken = default)
+    {
+        if (quantity < 0) throw new ArgumentOutOfRangeException(nameof(quantity), "A quantidade não pode ser negativa.");
+        var tab = (await repository.GetAllAsync(cancellationToken)).SingleOrDefault(tab => tab.Id == tabId)
+            ?? throw new InvalidOperationException("Comanda não encontrada.");
+        if (tab.IsClosed) throw new InvalidOperationException("Não é possível alterar uma comanda encerrada.");
+
+        var item = tab.Items.SingleOrDefault(item => item.Id == itemId)
+            ?? throw new InvalidOperationException("Item não encontrado.");
+        var items = quantity == 0
+            ? tab.Items.Where(existing => existing.Id != itemId).ToArray()
+            : tab.Items.Select(existing => existing.Id == itemId ? existing with { Quantity = quantity } : existing).ToArray();
+        await repository.SaveAsync(tab with { Items = items }, cancellationToken);
+    }
+
+    public async Task UpdateItemPriceAsync(Guid tabId, Guid itemId, decimal unitPrice, CancellationToken cancellationToken = default)
+    {
+        if (unitPrice < 0) throw new ArgumentOutOfRangeException(nameof(unitPrice), "O preço não pode ser negativo.");
+        var tab = (await repository.GetAllAsync(cancellationToken)).SingleOrDefault(tab => tab.Id == tabId)
+            ?? throw new InvalidOperationException("Comanda não encontrada.");
+        if (tab.IsClosed) throw new InvalidOperationException("Não é possível alterar uma comanda encerrada.");
+        if (tab.Items.All(item => item.Id != itemId)) throw new InvalidOperationException("Item não encontrado.");
+
+        await repository.SaveAsync(tab with
+        {
+            Items = tab.Items.Select(item => item.Id == itemId ? item with { UnitPrice = unitPrice } : item).ToArray()
+        }, cancellationToken);
+    }
+
+    public async Task<TabSnapshot> AddParticipantAsync(Guid id, string name, CancellationToken cancellationToken = default)
+    {
+        var tab = (await repository.GetAllAsync(cancellationToken)).SingleOrDefault(tab => tab.Id == id)
+            ?? throw new InvalidOperationException("Comanda não encontrada.");
+        if (tab.IsClosed) throw new InvalidOperationException("Não é possível alterar uma comanda encerrada.");
+
+        var normalizedName = name?.Trim();
+        if (string.IsNullOrWhiteSpace(normalizedName))
+            throw new ArgumentException("Informe o nome da pessoa.", nameof(name));
+        if (tab.Participants.Any(person => string.Equals(person.Name, normalizedName, StringComparison.CurrentCultureIgnoreCase)))
+            throw new ArgumentException("Essa pessoa já está cadastrada na comanda.", nameof(name));
+
+        var updated = tab with
+        {
+            Participants = tab.Participants.Append(new ParticipantSnapshot(Guid.NewGuid(), normalizedName)).ToArray()
+        };
+        await repository.SaveAsync(updated, cancellationToken);
+        return updated;
     }
 
     public async Task CloseAsync(Guid id, DateTimeOffset closedAt, CancellationToken cancellationToken = default)
