@@ -61,7 +61,14 @@ Toque em **Fechar** e confirme para registrar o horário de encerramento. Comand
 
 Na tela inicial, selecione o período dos indicadores. As opções são este mês, mês anterior, últimos 30 dias e todo o período. O painel considera a data local de encerramento das comandas para calcular o total gasto, a quantidade, a média, a evolução de gastos e o ranking de estabelecimentos. A quantidade de abertas agora e a seção de comandas em andamento são globais.
 
-A evolução é agrupada por dia ou, quando os registros abrangem mais de 31 dias, por mês. As cinco comandas encerradas mais recentes do período aparecem abaixo. Use **Ver histórico completo** para consultar todas as encerradas e **Abrir comanda** para ver os detalhes. A divisão por pessoa continua exibindo todas as comandas.
+A evolução é agrupada por dia ou, quando os registros abrangem mais de 31 dias, por mês. As cinco comandas encerradas mais recentes do período aparecem abaixo. Use **Ver histórico completo** para consultar todas as encerradas e **Abrir comanda** para ver os detalhes.
+
+### Comparação e análises
+
+- **Comparação de gastos** mostra a diferença em reais e em percentual. Meses completos são comparados ao mês anterior. Os demais filtros usam a janela imediatamente anterior de igual duração. O filtro de todo o período não possui comparação.
+- Quando o período anterior tem gasto zero, o percentual fica indisponível. A diferença em reais continua visível.
+- **Gastos por pessoa** soma as parcelas dos itens consumidos nas comandas encerradas do período. Nomes iguais, sem distinção de maiúsculas e minúsculas, são agrupados.
+- **Itens com maior gasto** lista até dez descrições, ordenadas pelo valor total, com quantidade de unidades e número de comandas.
 
 ## Alterar o tema
 

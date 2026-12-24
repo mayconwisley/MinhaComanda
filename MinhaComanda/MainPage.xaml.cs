@@ -76,6 +76,7 @@ public partial class MainPage : ContentPage
         OpenCountLabel.Text = openCount == 1 ? "1 aberta agora" : $"{openCount} abertas agora";
         AverageLabel.Text = FormatCurrency(dashboard.AveragePerTab);
         RenderTrend(dashboard);
+        RenderInsights(dashboard);
         EmptyLabel.IsVisible = allTabs.Count == 0;
         var openTabs = allTabs.Where(tab => !tab.IsClosed).OrderByDescending(tab => tab.ArrivedAt).ToArray();
         OpenTabsSection.IsVisible = openTabs.Length > 0;
@@ -90,9 +91,6 @@ public partial class MainPage : ContentPage
             EstablishmentsList.Children.Add(CreateSummaryCard(establishment.Name,
                 $"{establishment.Visits} visita{(establishment.Visits == 1 ? "" : "s")} · média {FormatCurrency(establishment.Average)}",
                 FormatCurrency(establishment.Total)));
-
-        BindableLayout.SetItemsSource(PeopleSummaryList,
-            allTabs.OrderByDescending(tab => tab.ArrivedAt).Select(CreateTabPeopleSummary).ToArray());
 
         TabsList.Children.Clear();
         var tabsById = allTabs.ToDictionary(tab => tab.Id);
@@ -155,6 +153,32 @@ public partial class MainPage : ContentPage
             SemanticProperties.SetDescription(bar, $"Gasto: {FormatCurrency(point.Total)}");
             TrendList.Children.Add(new VerticalStackLayout { Spacing = 4, Children = { row, bar } });
         }
+    }
+
+    private void RenderInsights(DashboardReport report)
+    {
+        ComparisonSection.IsVisible = report.Comparison is not null;
+        if (report.Comparison is { } comparison)
+        {
+            var culture = CultureInfo.GetCultureInfo("pt-BR");
+            var percentage = comparison.Percentage is { } value
+                ? value.ToString("+0.0;-0.0;0.0", culture) + "%"
+                : "Sem base percentual";
+            ComparisonValue.Text = $"{FormatCurrency(comparison.Difference)} · {percentage}";
+            ComparisonHint.Text = $"Período anterior: {comparison.Period.Start:dd/MM/yyyy} a {comparison.Period.End:dd/MM/yyyy} · {FormatCurrency(comparison.PreviousTotal)}";
+        }
+
+        PeopleSection.IsVisible = report.People.Count > 0;
+        PeopleSummaryList.Children.Clear();
+        foreach (var person in report.People)
+            PeopleSummaryList.Children.Add(CreateSummaryCard(person.Name,
+                $"{person.TabCount} comanda{(person.TabCount == 1 ? "" : "s")}", FormatCurrency(person.Total)));
+
+        ItemsSection.IsVisible = report.Items.Count > 0;
+        ItemsSummaryList.Children.Clear();
+        foreach (var item in report.Items)
+            ItemsSummaryList.Children.Add(CreateSummaryCard(item.Description,
+                $"{item.Quantity} unidade(s) · {item.TabCount} comanda(s)", FormatCurrency(item.Total)));
     }
 
     private async void OnCreateTabClicked(object? sender, EventArgs e)
@@ -313,39 +337,6 @@ public partial class MainPage : ContentPage
             BackgroundColor = CardColor, Content = grid
         };
     }
-
-    private TabPeopleSummary CreateTabPeopleSummary(TabSnapshot tab)
-    {
-        var status = tab.IsClosed ? "Encerrada" : "Aberta";
-        var participantTotals = TabCalculations.CalculateParticipantTotals(tab);
-        var people = tab.Participants
-            .OrderBy(person => person.Name, StringComparer.CurrentCultureIgnoreCase)
-            .Select(person =>
-            {
-                var consumed = participantTotals[person.Id];
-                var remaining = tab.IsClosed ? 0m : Math.Max(0m, consumed - person.SettledAmount);
-                return new ParticipantSummaryLine(
-                    person.Name + (person.IsActive ? string.Empty : " · saiu"),
-                    FormatCurrency(consumed),
-                    FormatCurrency(remaining));
-            })
-            .ToArray();
-
-        return new TabPeopleSummary(
-            tab.EstablishmentName,
-            tab.ArrivedAt.ToLocalTime().ToString("dd/MM/yyyy", CultureInfo.GetCultureInfo("pt-BR")),
-            status,
-            FormatCurrency(tab.Total),
-            people);
-    }
-
-    private sealed record TabPeopleSummary(
-        string EstablishmentName,
-        string DateText,
-        string Status,
-        string TotalText,
-        IReadOnlyCollection<ParticipantSummaryLine> People);
-    private sealed record ParticipantSummaryLine(string Name, string Consumption, string Remaining);
 
     private Color ForegroundColor => Application.Current?.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#F1F5F9") : Color.FromArgb("#172033");
     private Color MutedColor => Application.Current?.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#9AA8BF") : Color.FromArgb("#64748B");

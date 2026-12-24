@@ -2,20 +2,40 @@ using MinhaComanda.Modules.Tab.Domain;
 
 namespace MinhaComanda.Modules.Tab.Application;
 
-public sealed record DashboardPeriod(DateOnly? Start, DateOnly? End)
+public sealed record DashboardPeriod(DateOnly? Start, DateOnly? End, bool IsCalendarMonth = false)
 {
     public static DashboardPeriod CurrentMonth(DateOnly today) =>
-        new(new DateOnly(today.Year, today.Month, 1), new DateOnly(today.Year, today.Month, DateTime.DaysInMonth(today.Year, today.Month)));
+        new(new DateOnly(today.Year, today.Month, 1), new DateOnly(today.Year, today.Month, DateTime.DaysInMonth(today.Year, today.Month)), true);
 
     public static DashboardPeriod PreviousMonth(DateOnly today)
     {
         var previous = today.AddMonths(-1);
         return CurrentMonth(previous);
     }
+
+    public DashboardPeriod? Previous()
+    {
+        if (Start is not { } start || End is not { } end || start > end || start == DateOnly.MinValue)
+            return null;
+
+        if (IsCalendarMonth && start.Day == 1 && end == new DateOnly(start.Year, start.Month, DateTime.DaysInMonth(start.Year, start.Month)))
+            return PreviousMonth(start);
+
+        var days = end.DayNumber - start.DayNumber + 1;
+        if (start.DayNumber < days) return null;
+        return new DashboardPeriod(start.AddDays(-days), start.AddDays(-1));
+    }
 }
 
 public sealed record DailySpending(DateOnly Date, decimal Total);
 public sealed record RecentTab(Guid Id, string Establishment, DateTimeOffset ClosedAt, decimal Total);
+public sealed record PeriodComparison(DashboardPeriod Period, decimal PreviousTotal, decimal CurrentTotal)
+{
+    public decimal Difference => CurrentTotal - PreviousTotal;
+    public decimal? Percentage => PreviousTotal == 0 ? null : Difference / PreviousTotal * 100m;
+}
+public sealed record DashboardPerson(string Name, int TabCount, decimal Total);
+public sealed record DashboardItem(string Description, long Quantity, int TabCount, decimal Total);
 public sealed record DashboardReport(
     int TabCount,
     decimal TotalSpent,
@@ -23,7 +43,10 @@ public sealed record DashboardReport(
     IReadOnlyList<DailySpending> Trend,
     bool MonthlyTrend,
     IReadOnlyList<EstablishmentSpending> Establishments,
-    IReadOnlyList<RecentTab> Recent);
+    IReadOnlyList<RecentTab> Recent,
+    PeriodComparison? Comparison,
+    IReadOnlyList<DashboardPerson> People,
+    IReadOnlyList<DashboardItem> Items);
 
 public sealed class GetDashboardReport(ITabRepository repository)
 {
@@ -35,16 +58,15 @@ public sealed class GetDashboardReport(ITabRepository repository)
             throw new ArgumentException("O início do período deve ser anterior ou igual ao fim.", nameof(period));
 
         var tabs = await repository.GetAllAsync(cancellationToken);
-        var closed = tabs
+        var allClosed = tabs
             .Where(tab => tab.ClosedAt.HasValue)
             .Select(tab => new
             {
                 Tab = tab,
                 Date = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(tab.ClosedAt!.Value, timeZone).DateTime)
             })
-            .Where(entry => (!period.Start.HasValue || entry.Date >= period.Start.Value)
-                && (!period.End.HasValue || entry.Date <= period.End.Value))
             .ToArray();
+        var closed = allClosed.Where(entry => Contains(period, entry.Date)).ToArray();
 
         var total = closed.Sum(entry => entry.Tab.Total);
         var monthlyTrend = closed.Length > 0 && closed.Max(entry => entry.Date).DayNumber - closed.Min(entry => entry.Date).DayNumber > 31;
@@ -64,7 +86,41 @@ public sealed class GetDashboardReport(ITabRepository repository)
             .Select(entry => new RecentTab(entry.Tab.Id, entry.Tab.EstablishmentName, entry.Tab.ClosedAt!.Value, entry.Tab.Total))
             .ToArray();
 
+        var previous = period.Previous();
+        var comparison = previous is null ? null : new PeriodComparison(previous,
+            allClosed.Where(entry => Contains(previous, entry.Date)).Sum(entry => entry.Tab.Total), total);
+
+        var people = closed
+            .SelectMany(entry =>
+            {
+                var totals = TabCalculations.CalculateParticipantTotals(entry.Tab);
+                return entry.Tab.Participants.Select(person => new
+                {
+                    Name = person.Name.Trim(),
+                    TabId = entry.Tab.Id,
+                    Total = totals[person.Id]
+                });
+            })
+            .GroupBy(person => person.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(group => new DashboardPerson(group.Key, group.Select(person => person.TabId).Distinct().Count(),
+                group.Sum(person => person.Total)))
+            .OrderByDescending(person => person.Total)
+            .ThenBy(person => person.Name, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        var items = closed.SelectMany(entry => entry.Tab.Items.Select(item => new { TabId = entry.Tab.Id, Item = item }))
+            .GroupBy(entry => entry.Item.Description.Trim(), StringComparer.OrdinalIgnoreCase)
+            .Select(group => new DashboardItem(group.Key, group.Sum(entry => (long)entry.Item.Quantity),
+                group.Select(entry => entry.TabId).Distinct().Count(), group.Sum(entry => entry.Item.UnitPrice * entry.Item.Quantity)))
+            .OrderByDescending(item => item.Total)
+            .ThenBy(item => item.Description, StringComparer.OrdinalIgnoreCase)
+            .Take(10)
+            .ToArray();
+
         return new DashboardReport(closed.Length, total, closed.Length == 0 ? 0 : total / closed.Length,
-            daily, monthlyTrend, establishments, recent);
+            daily, monthlyTrend, establishments, recent, comparison, people, items);
     }
+
+    private static bool Contains(DashboardPeriod period, DateOnly date) =>
+        (!period.Start.HasValue || date >= period.Start.Value) && (!period.End.HasValue || date <= period.End.Value);
 }
