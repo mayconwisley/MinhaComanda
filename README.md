@@ -90,16 +90,16 @@ dotnet build MinhaComanda/MinhaComanda.csproj -f net11.0-android
 No Windows com PowerShell e workload MAUI Android instalado, gere uma APK localmente:
 
 ```powershell
-.\instalador\gerar-apk.ps1 -Versao 1.1.0
+.\instalador\gerar-apk.ps1 -Versao 1.1.1
 ```
 
-O arquivo será salvo em `artefatos/MinhaComanda-1.1.0-android.apk`. Sem configuração de assinatura, a APK usa a chave de depuração e serve somente para validação. Para gerar uma APK que possa atualizar uma instalação distribuída anteriormente, use sempre a mesma keystore:
+O arquivo será salvo em `artefatos/MinhaComanda-1.1.1-android.apk`. Sem configuração de assinatura, a APK usa a chave de depuração e serve somente para validação. Para gerar uma APK que possa atualizar uma instalação distribuída anteriormente, use sempre a mesma keystore:
 
 ```powershell
 $env:MINHACOMANDA_ANDROID_KEYSTORE = 'C:\caminho\minhacomanda.keystore'
 $env:MINHACOMANDA_ANDROID_ALIAS = 'minhacomanda'
 $env:MINHACOMANDA_ANDROID_KEYSTORE_PASSWORD = 'senha-da-keystore'
-.\instalador\gerar-apk.ps1 -Versao 1.1.0 -ExigirAssinatura
+.\instalador\gerar-apk.ps1 -Versao 1.1.1 -ExigirAssinatura
 ```
 
 Não versione a keystore nem a senha. Faça backup seguro da keystore: uma APK assinada com outra chave não pode atualizar a instalação existente.
@@ -107,8 +107,8 @@ Não versione a keystore nem a senha. Faça backup seguro da keystore: uma APK a
 Para publicar, autentique o GitHub CLI com `gh auth login`, configure a keystore e crie a tag no commit desejado:
 
 ```powershell
-git tag v1.1.0
-.\instalador\publicar-release.ps1 -Tag v1.1.0
+git tag v1.1.1
+.\instalador\publicar-release.ps1 -Tag v1.1.1
 ```
 
 O script compila a APK assinada em uma cópia isolada da tag, salva o arquivo em `artefatos/`, envia a tag ao remoto e cria a GitHub Release com a APK anexada. A compilação ocorre na máquina local. Se a criação da Release falhar, a APK permanece em `artefatos/` para publicação manual com `gh release create`.
