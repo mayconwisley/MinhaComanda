@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+    <!-- Escala tipográfica com 12 tamanhos em unidades independentes de dispositivo. -->
+    <x:Double x:Key="TypeCaption">12</x:Double>
+    <x:Double x:Key="TypeSmall">13</x:Double>
+    <x:Double x:Key="TypeBody">14</x:Double>
+    <x:Double x:Key="TypeBodyLarge">16</x:Double>
+    <x:Double x:Key="TypeAction">18</x:Double>
+    <x:Double x:Key="TypeSubtitle">20</x:Double>
+    <x:Double x:Key="TypeSection">24</x:Double>
+    <x:Double x:Key="TypeTitle">28</x:Double>
+    <x:Double x:Key="TypeMetric">32</x:Double>
+    <x:Double x:Key="TypeDisplay">36</x:Double>
+    <x:Double x:Key="TypeHero">40</x:Double>
+    <x:Double x:Key="TypePoster">48</x:Double>
+
+    <x:Double x:Key="Space8">8</x:Double>
+    <x:Double x:Key="Space16">16</x:Double>
+    <x:Double x:Key="Space24">24</x:Double>
+    <x:Double x:Key="Space32">32</x:Double>
+    <Thickness x:Key="PageInset">24,24,24,32</Thickness>
+    <Thickness x:Key="SurfaceInset">16</Thickness>
+    <Color x:Key="GlassLight">#EFFFFFFF</Color>
+    <Color x:Key="GlassDark">#E6151C2E</Color>
+    <SolidColorBrush x:Key="GlassStrokeLight" Color="#BFFFFFFF" />
+    <SolidColorBrush x:Key="GlassStrokeDark" Color="#50495876" />
+    <LinearGradientBrush x:Key="AmbientLight" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#EAE8FF" Offset="0" />
+        <GradientStop Color="#F5F7FB" Offset="0.45" />
+        <GradientStop Color="#E6F4F6" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="AmbientDark" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#202047" Offset="0" />
+        <GradientStop Color="#0B1020" Offset="0.5" />
+        <GradientStop Color="#102B37" Offset="1" />
+    </LinearGradientBrush>
+</ResourceDictionary>

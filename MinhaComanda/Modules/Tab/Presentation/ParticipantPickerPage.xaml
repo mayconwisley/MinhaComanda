@@ -6,17 +6,17 @@
     <Grid RowDefinitions="Auto,*,Auto">
         <VerticalStackLayout Grid.Row="0" Padding="22,20,22,12" Spacing="16">
             <Grid ColumnDefinitions="Auto,*">
-                <Button Text="←" Clicked="OnBackClicked" FontSize="38" Padding="0" WidthRequest="56" HeightRequest="56"
+                <Button Text="←" Clicked="OnBackClicked" FontSize="{StaticResource TypeDisplay}" Padding="0" WidthRequest="56" HeightRequest="56"
                         BackgroundColor="Transparent" TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}" HorizontalOptions="Start"
                         SemanticProperties.Description="Voltar" SemanticProperties.Hint="Fecha a seleção sem aplicar alterações." />
-                <Label x:Name="PageTitle" Grid.Column="1" FontSize="21" FontAttributes="Bold"
+                <Label x:Name="PageTitle" Grid.Column="1" FontSize="{StaticResource TypeSubtitle}" FontAttributes="Bold"
                        TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}" VerticalTextAlignment="Center"
                        SemanticProperties.HeadingLevel="Level1" />
             </Grid>
-            <Label Text="Toque nas pessoas que vão dividir este item." FontSize="14"
+            <Label Text="Toque nas pessoas que vão dividir este item." FontSize="{StaticResource TypeBody}"
                    TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" />
-            <Label x:Name="SelectionSummary" FontSize="14" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" />
-            <Label x:Name="ValidationMessage" IsVisible="False" FontSize="13"
+            <Label x:Name="SelectionSummary" FontSize="{StaticResource TypeBody}" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" />
+            <Label x:Name="ValidationMessage" IsVisible="False" FontSize="{StaticResource TypeSmall}"
                    TextColor="{AppThemeBinding Light=#B45309, Dark=#FBBF24}" />
         </VerticalStackLayout>
         <CollectionView x:Name="ParticipantList" Grid.Row="1" Margin="22,0" SelectionMode="None">
@@ -31,7 +31,7 @@
                                                   CommandParameter="{Binding .}" />
                         </Border.GestureRecognizers>
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                            <Label Text="{Binding Name}" FontSize="16" FontAttributes="Bold"
+                            <Label Text="{Binding Name}" FontSize="{StaticResource TypeBodyLarge}" FontAttributes="Bold"
                                    TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}"
                                    VerticalTextAlignment="Center" />
                             <CheckBox Grid.Column="1" IsChecked="{Binding IsSelected, Mode=TwoWay}"

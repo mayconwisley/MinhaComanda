@@ -13,16 +13,16 @@ internal sealed class TabPage : ContentPage
     private readonly Func<TabSnapshot, Task> _closeTab;
     private readonly VerticalStackLayout _items = new() { Spacing = 10 };
     private readonly VerticalStackLayout _people = new() { Spacing = 6 };
-    private readonly Label _grossTotalLabel = new() { FontSize = 13 };
-    private readonly Label _itemCountLabel = new() { FontSize = 13 };
-    private readonly Label _paidTotalLabel = new() { FontSize = 13 };
-    private readonly Label _remainingTotalLabel = new() { FontSize = 20, FontAttributes = FontAttributes.Bold };
-    private readonly Label _headerStatus = new() { FontSize = 13 };
-    private readonly Label _visitStatus = new() { FontSize = 13 };
+    private readonly Label _grossTotalLabel = new() { FontSize = VisualScale.Small };
+    private readonly Label _itemCountLabel = new() { FontSize = VisualScale.Small };
+    private readonly Label _paidTotalLabel = new() { FontSize = VisualScale.Small };
+    private readonly Label _remainingTotalLabel = new() { FontSize = VisualScale.Metric, FontAttributes = FontAttributes.Bold };
+    private readonly Label _headerStatus = new() { FontSize = VisualScale.Small };
+    private readonly Label _visitStatus = new() { FontSize = VisualScale.Small };
     private readonly Dictionary<Guid, Label> _participantTimeLabels = new();
     private Microsoft.Maui.Dispatching.IDispatcherTimer? _visitTimer;
     private readonly HorizontalStackLayout _actions = new() { Spacing = 8 };
-    private readonly Button _addPerson = new() { Text = "+ Pessoa", CornerRadius = 10, Padding = new Thickness(11, 6), FontSize = 12 };
+    private readonly Button _addPerson = new() { Text = "+ Pessoa", CornerRadius = 10, Padding = new Thickness(11, 6), FontSize = VisualScale.Caption };
     private TabSnapshot _tab;
 
     public TabPage(TabSnapshot tab, TabService service, Func<Task> refreshDashboard,
@@ -78,7 +78,7 @@ internal sealed class TabPage : ContentPage
     private void Build()
     {
         var titleBlock = new VerticalStackLayout { Spacing = 4 };
-        var establishmentTitle = new Label { Text = _tab.EstablishmentName, FontSize = 24, FontAttributes = FontAttributes.Bold };
+        var establishmentTitle = new Label { Text = _tab.EstablishmentName, FontSize = VisualScale.Section, FontAttributes = FontAttributes.Bold };
         SemanticProperties.SetHeadingLevel(establishmentTitle, SemanticHeadingLevel.Level1);
         titleBlock.Children.Add(establishmentTitle);
         _headerStatus.TextColor = MutedColor;
@@ -87,7 +87,7 @@ internal sealed class TabPage : ContentPage
         titleBlock.Children.Add(_visitStatus);
         var header = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = 12 };
         header.Add(titleBlock, 1, 0);
-        var backButton = new Button { Text = "←", FontSize = 38, WidthRequest = 56, HeightRequest = 56, BackgroundColor = Colors.Transparent, TextColor = ForegroundColor, Padding = 0, VerticalOptions = LayoutOptions.Center };
+        var backButton = new Button { Text = "←", FontSize = VisualScale.Display, WidthRequest = 56, HeightRequest = 56, BackgroundColor = Colors.Transparent, TextColor = ForegroundColor, Padding = 0, VerticalOptions = LayoutOptions.Center };
         SemanticProperties.SetDescription(backButton, "Voltar ao painel");
         backButton.Clicked += async (_, _) => await Navigation.PopModalAsync();
         header.Add(backButton, 0, 0);
@@ -95,25 +95,33 @@ internal sealed class TabPage : ContentPage
         _actions.Children.Add(ActionButton("+ Item", async () => await _addItem(_tab)));
         _actions.Children.Add(ActionButton("Fechar", async () => await _closeTab(_tab)));
 
-        var content = new VerticalStackLayout { Padding = new Thickness(20, 24, 20, 36), Spacing = 18 };
+        var content = new VerticalStackLayout { Padding = new Thickness(24, 24, 24, 32), Spacing = 24 };
         content.Children.Add(header);
         content.Children.Add(_actions);
-        var itemsHeading = new Label { Text = "Itens da comanda", FontSize = 20, FontAttributes = FontAttributes.Bold, TextColor = ForegroundColor };
-        SemanticProperties.SetHeadingLevel(itemsHeading, SemanticHeadingLevel.Level2);
-        content.Children.Add(itemsHeading);
-        content.Children.Add(_items);
-        var totals = new VerticalStackLayout { Spacing = 12, Padding = new Thickness(18), BackgroundColor = CardColor };
-        totals.Children.Add(new Label { Text = "Resumo financeiro", FontSize = 18, FontAttributes = FontAttributes.Bold, TextColor = ForegroundColor });
+        var totals = new VerticalStackLayout { Spacing = 8, Padding = new Thickness(24) };
+        totals.Children.Add(new Label { Text = "SALDO RESTANTE", FontSize = VisualScale.Caption, CharacterSpacing = 1, FontAttributes = FontAttributes.Bold, TextColor = AccentColor });
+        _remainingTotalLabel.TextColor = ForegroundColor;
+        totals.Children.Add(_remainingTotalLabel);
+        totals.Children.Add(new BoxView { HeightRequest = 1, Color = MutedColor, Opacity = 0.3, Margin = new Thickness(0, 8) });
         totals.Children.Add(AmountRow("Total de unidades", _itemCountLabel));
         totals.Children.Add(AmountRow("Total da comanda", _grossTotalLabel));
         totals.Children.Add(AmountRow("Valor quitado", _paidTotalLabel));
-        totals.Children.Add(new BoxView { HeightRequest = 1, Color = MutedColor, Opacity = 0.3 });
-        totals.Children.Add(AmountRow("Saldo restante", _remainingTotalLabel));
-        var totalsCard = new Border { StrokeThickness = 0, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 18 }, Content = totals };
+        var totalsCard = new Border
+        {
+            BackgroundColor = SecondaryActionColor,
+            Stroke = AccentColor.WithAlpha(0.25f),
+            StrokeThickness = 1,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 24 },
+            Content = totals
+        };
         content.Children.Add(totalsCard);
+        var itemsHeading = new Label { Text = "Itens da comanda", FontSize = VisualScale.Section, FontAttributes = FontAttributes.Bold, TextColor = ForegroundColor };
+        SemanticProperties.SetHeadingLevel(itemsHeading, SemanticHeadingLevel.Level2);
+        content.Children.Add(itemsHeading);
+        content.Children.Add(_items);
         content.Children.Add(new BoxView { HeightRequest = 1, Color = Color.FromArgb("#858C87"), Opacity = 0.3, Margin = new Thickness(0, 4) });
         var peopleHeader = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
-        var peopleHeading = new Label { Text = "PESSOAS NA MESA", FontSize = 12, CharacterSpacing = 1, FontAttributes = FontAttributes.Bold, TextColor = AccentColor, VerticalOptions = LayoutOptions.Center };
+        var peopleHeading = new Label { Text = "PESSOAS NA MESA", FontSize = VisualScale.Caption, CharacterSpacing = 1, FontAttributes = FontAttributes.Bold, TextColor = AccentColor, VerticalOptions = LayoutOptions.Center };
         SemanticProperties.SetHeadingLevel(peopleHeading, SemanticHeadingLevel.Level2);
         peopleHeader.Add(peopleHeading, 0, 0);
         _addPerson.Clicked += async (_, _) =>
@@ -199,7 +207,7 @@ internal sealed class TabPage : ContentPage
         var button = new Button
         {
             Text = text,
-            FontSize = 11,
+            FontSize = VisualScale.Caption,
             Padding = new Thickness(5, 7),
             MinimumWidthRequest = 0,
             CornerRadius = 12,
@@ -241,23 +249,23 @@ internal sealed class TabPage : ContentPage
             personContent.Add(new Label
             {
                 Text = person.Name + (person.IsActive ? string.Empty : " · saiu"),
-                FontSize = 14,
+                FontSize = VisualScale.Body,
                 FontAttributes = FontAttributes.Bold,
                 TextColor = ForegroundColor
             }, 0, 0);
             personContent.Add(new Label
             {
                 Text = $"Consumo: {consumed.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))} · Falta quitar: {balance.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))}",
-                FontSize = 12,
+                FontSize = VisualScale.Caption,
                 TextColor = MutedColor
             }, 0, 1);
-            var timeLabel = new Label { FontSize = 12, TextColor = MutedColor };
+            var timeLabel = new Label { FontSize = VisualScale.Caption, TextColor = MutedColor };
             _participantTimeLabels[person.Id] = timeLabel;
             personContent.Add(timeLabel, 0, 2);
 
             if (!_tab.IsClosed && person.IsActive)
             {
-                var settleButton = new Button { Text = "Quitar e sair", FontSize = 11, Padding = new Thickness(10, 6), CornerRadius = 9, VerticalOptions = LayoutOptions.Center };
+                var settleButton = new Button { Text = "Quitar e sair", FontSize = VisualScale.Caption, Padding = new Thickness(10, 6), CornerRadius = 9, VerticalOptions = LayoutOptions.Center };
                 SemanticProperties.SetDescription(settleButton, $"Registrar quitação de {person.Name}");
                 SemanticProperties.SetHint(settleButton, $"Confirma o pagamento de {balance.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))} e encerra a participação desta pessoa.");
                 settleButton.Clicked += async (_, _) => await SettleParticipantAsync(person, balance);
@@ -307,7 +315,7 @@ internal sealed class TabPage : ContentPage
             {
                 Text = item.Description,
                 FontAttributes = FontAttributes.Bold,
-                FontSize = 17,
+                FontSize = VisualScale.BodyLarge,
                 TextColor = ForegroundColor,
                 VerticalTextAlignment = TextAlignment.Center
             }, 0, 0);
@@ -315,7 +323,7 @@ internal sealed class TabPage : ContentPage
             {
                 Text = group.Total.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR")),
                 FontAttributes = FontAttributes.Bold,
-                FontSize = 17,
+                FontSize = VisualScale.BodyLarge,
                 TextColor = AccentColor,
                 HorizontalTextAlignment = TextAlignment.End,
                 VerticalTextAlignment = TextAlignment.Center
@@ -328,7 +336,7 @@ internal sealed class TabPage : ContentPage
                     : _tab.IsClosed
                     ? $"Quantidade: {totalQuantity} · {item.UnitPrice.ToString("C", culture)} por unidade"
                     : $"{item.UnitPrice.ToString("C", culture)} por unidade · {participantSummary}",
-                FontSize = 12,
+                FontSize = VisualScale.Caption,
                 LineBreakMode = LineBreakMode.WordWrap,
                 TextColor = MutedColor
             });
@@ -365,7 +373,7 @@ internal sealed class TabPage : ContentPage
                 HorizontalTextAlignment = TextAlignment.Center,
                 VerticalTextAlignment = TextAlignment.Center,
                 FontAttributes = FontAttributes.Bold,
-                FontSize = 15,
+                FontSize = VisualScale.Body,
                 TextColor = ForegroundColor
             };
             SemanticProperties.SetDescription(quantity, $"Quantidade de {item.Description}: {totalQuantity}");
@@ -447,13 +455,13 @@ internal sealed class TabPage : ContentPage
             {
                 Text = $"{group.Quantity} {(group.Quantity == 1 ? "unidade" : "unidades")}",
                 FontAttributes = FontAttributes.Bold,
-                FontSize = 13,
+                FontSize = VisualScale.Small,
                 TextColor = ForegroundColor
             });
             detail.Children.Add(new Label
             {
                 Text = string.Join(", ", participants),
-                FontSize = 13,
+                FontSize = VisualScale.Small,
                 TextColor = MutedColor,
                 LineBreakMode = LineBreakMode.WordWrap
             });

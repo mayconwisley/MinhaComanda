@@ -9,21 +9,21 @@
             <VerticalStackLayout Padding="22,20,22,16" Spacing="16">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                     <Button Text="←" Clicked="OnCancelClicked" WidthRequest="48" HeightRequest="48"
-                            FontSize="32" Padding="0" BackgroundColor="Transparent"
+                            FontSize="{StaticResource TypeMetric}" Padding="0" BackgroundColor="Transparent"
                             TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}"
                             SemanticProperties.Description="Voltar sem alterar o período." />
                     <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
-                        <Label Text="Período dos indicadores" FontSize="21" FontAttributes="Bold"
+                        <Label Text="Período dos indicadores" FontSize="{StaticResource TypeSubtitle}" FontAttributes="Bold"
                                TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}" SemanticProperties.HeadingLevel="Level1" />
                         <Label Text="Escolha o intervalo das comandas encerradas."
-                               FontSize="13" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" />
+                               FontSize="{StaticResource TypeSmall}" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" />
                     </VerticalStackLayout>
                 </Grid>
                 <Border Padding="16" StrokeThickness="1" StrokeShape="RoundRectangle 20"
                         Stroke="{AppThemeBinding Light=#D7DEEA, Dark=#303A52}"
                         BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#151C2E}">
                     <VerticalStackLayout Spacing="10">
-                        <Label Text="INTERVALOS" FontSize="11" CharacterSpacing="1" FontAttributes="Bold"
+                        <Label Text="INTERVALOS" FontSize="{StaticResource TypeCaption}" CharacterSpacing="1" FontAttributes="Bold"
                                TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" />
                         <Button x:Name="CurrentMonthButton" CommandParameter="CurrentMonth" Clicked="OnOptionClicked" />
                         <Button x:Name="PreviousMonthButton" CommandParameter="PreviousMonth" Clicked="OnOptionClicked" />
@@ -32,7 +32,7 @@
                     </VerticalStackLayout>
                 </Border>
                 <Label Text="Os valores são agrupados pela data de encerramento da comanda."
-                       FontSize="13" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" />
+                       FontSize="{StaticResource TypeSmall}" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" />
             </VerticalStackLayout>
         </ScrollView>
         <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="10" Padding="20,10,20,16">

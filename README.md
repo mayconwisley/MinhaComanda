@@ -126,3 +126,13 @@ Contribuições são bem-vindas. Consulte o [guia de contribuição](CONTRIBUTIN
 ## Licença
 
 Distribuído sob a licença MIT. Consulte [LICENSE.txt](LICENSE.txt).
+
+### Hierarquia visual da tela inicial
+
+A ação Nova comanda e as comandas em andamento aparecem primeiro. O resumo destaca o total gasto, seguido da quantidade de comandas e da média. Os rankings e o histórico ficam abaixo do resumo.
+
+### Sistema visual
+
+A apresentação utiliza espaçamentos de 8, 16, 24 e 32 unidades e uma escala de 12 tamanhos tipográficos. Os recursos ficam em `Resources/Styles/DesignTokens.xaml` e os valores equivalentes para controles C# em `VisualScale.cs`. Ao alterar a escala, mantenha os dois arquivos alinhados.
+
+O cabeçalho utiliza a ilustração vetorial original `ambient_glass.svg` em preenchimento de ponta a ponta. Gradientes de ambiente e superfícies translúcidas criam camadas visuais nos temas claro e escuro. As transparências são compostas sobre o fundo da tela, sem desfoque nativo.

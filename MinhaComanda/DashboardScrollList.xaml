@@ -7,6 +7,6 @@
             <VerticalStackLayout x:Name="Cards" Spacing="10" />
         </ScrollView>
         <Label x:Name="ScrollHint" Text="Role a lista para ver os demais resultados." IsVisible="False"
-               FontSize="11" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" />
+               FontSize="{StaticResource TypeCaption}" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" />
     </VerticalStackLayout>
 </ContentView>

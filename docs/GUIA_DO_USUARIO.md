@@ -97,3 +97,9 @@ A chegada da comanda é registrada automaticamente ao criá-la. Ao adicionar uma
 Nos detalhes da comanda, consulte a chegada, a saída e a permanência. Enquanto a comanda estiver aberta, os tempos são atualizados a cada minuto. No dashboard, os cartões de estabelecimentos e de pessoas mostram a permanência média das comandas encerradas no período selecionado. O número entre parênteses indica quantos registros têm horários suficientes para a média.
 
 Comandas antigas podem não ter horários individuais. Esses registros são exibidos como não informados e ficam fora da média de permanência das pessoas.
+
+### Navegação na tela inicial
+
+Use **Nova comanda** no início da tela para registrar uma comanda. A seção **Em andamento** aparece antes do resumo de gastos. Role a tela para consultar os indicadores, rankings e histórico.
+
+O cabeçalho da visão geral apresenta uma ilustração de ponta a ponta. Os cartões e os destaques financeiros usam camadas de cor para facilitar a leitura nos temas claro e escuro.

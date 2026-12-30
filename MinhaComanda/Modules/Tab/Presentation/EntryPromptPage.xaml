@@ -8,18 +8,18 @@
         <ScrollView>
             <VerticalStackLayout Padding="24,28,24,16" Spacing="18">
                 <Grid ColumnDefinitions="Auto,*">
-                    <Button Text="←" Clicked="OnBackClicked" FontSize="38" Padding="0" WidthRequest="56" HeightRequest="56"
+                    <Button Text="←" Clicked="OnBackClicked" FontSize="{StaticResource TypeDisplay}" Padding="0" WidthRequest="56" HeightRequest="56"
                             BackgroundColor="Transparent" TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}" HorizontalOptions="Start"
                             SemanticProperties.Description="Voltar" SemanticProperties.Hint="Fecha este formulário sem salvar." />
-                    <Label x:Name="PageTitle" Grid.Column="1" FontSize="22" FontAttributes="Bold"
+                    <Label x:Name="PageTitle" Grid.Column="1" FontSize="{StaticResource TypeSubtitle}" FontAttributes="Bold"
                            TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}" VerticalTextAlignment="Center"
                            SemanticProperties.HeadingLevel="Level1" />
                 </Grid>
-                <Label x:Name="PageMessage" FontSize="14" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" />
+                <Label x:Name="PageMessage" FontSize="{StaticResource TypeBody}" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" />
                 <Border Padding="16,8" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#151C2E}"
                         Stroke="{AppThemeBinding Light=#D7DEEA, Dark=#303A52}" StrokeThickness="1"
                         StrokeShape="RoundRectangle 16">
-                    <Entry x:Name="InputEntry" FontSize="17" BackgroundColor="Transparent"
+                    <Entry x:Name="InputEntry" FontSize="{StaticResource TypeBodyLarge}" BackgroundColor="Transparent"
                            TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}"
                            PlaceholderColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}"
                            ClearButtonVisibility="WhileEditing" ReturnType="Done" Completed="OnEntryCompleted" />

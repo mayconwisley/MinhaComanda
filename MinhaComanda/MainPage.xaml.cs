@@ -130,9 +130,9 @@ public partial class MainPage : ContentPage
             row.Add(new Label
             {
                 Text = point.Date.ToString(report.MonthlyTrend ? "MM/yyyy" : "dd/MM/yyyy", CultureInfo.GetCultureInfo("pt-BR")),
-                TextColor = MutedColor, FontSize = 12
+                TextColor = MutedColor, FontSize = VisualScale.Caption
             }, 0, 0);
-            row.Add(new Label { Text = FormatCurrency(point.Total), TextColor = ForegroundColor, FontSize = 13 }, 1, 0);
+            row.Add(new Label { Text = FormatCurrency(point.Total), TextColor = ForegroundColor, FontSize = VisualScale.Small }, 1, 0);
             var bar = new ProgressBar
             {
                 Progress = maximum == 0 ? 0 : (double)(point.Total / maximum),
@@ -244,30 +244,31 @@ public partial class MainPage : ContentPage
     private View CreateTabCard(TabSnapshot tab)
     {
         var status = tab.IsClosed ? "Encerrada" : "Aberta";
-        var content = new VerticalStackLayout { Spacing = 10 };
+        var content = new VerticalStackLayout { Spacing = VisualScale.Space8 };
         var header = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
         header.Add(new VerticalStackLayout
         {
-            Spacing = 3,
+            Spacing = VisualScale.Space8,
             Children =
             {
-                new Label { Text = tab.EstablishmentName, FontSize = 15, FontAttributes = FontAttributes.Bold, TextColor = ForegroundColor },
-            new Label { Text = $"{tab.ArrivedAt.ToLocalTime():dd/MM/yyyy HH:mm} · {tab.Participants.Count} pessoas · {status}", FontSize = 12, TextColor = MutedColor }
+                new Label { Text = tab.EstablishmentName, FontSize = VisualScale.Body, FontAttributes = FontAttributes.Bold, TextColor = ForegroundColor },
+            new Label { Text = $"{tab.ArrivedAt.ToLocalTime():dd/MM/yyyy HH:mm} · {tab.Participants.Count} pessoas · {status}", FontSize = VisualScale.Caption, TextColor = MutedColor }
             }
         }, 0, 0);
-        header.Add(new Label { Text = FormatCurrency(tab.Total), FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = AccentColor, VerticalOptions = LayoutOptions.Center }, 1, 0);
+        header.Add(new Label { Text = FormatCurrency(tab.Total), FontSize = VisualScale.Body, FontAttributes = FontAttributes.Bold, TextColor = AccentColor, VerticalOptions = LayoutOptions.Center }, 1, 0);
         content.Children.Add(header);
 
         var card = new Border
         {
-            Padding = new Thickness(16, 14), StrokeThickness = 0,
-            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 18 },
-            BackgroundColor = CardColor, Content = content
+            Padding = new Thickness(16), StrokeThickness = 1,
+            Stroke = AccentColor.WithAlpha(0.20f),
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 24 },
+            BackgroundColor = CardColor.WithAlpha(0.92f), Content = content
         };
         var openButton = new Button
         {
             Text = "Abrir comanda",
-            FontSize = 13,
+            FontSize = VisualScale.Small,
             HorizontalOptions = LayoutOptions.Start,
             BackgroundColor = Colors.Transparent,
             TextColor = AccentColor,
@@ -306,19 +307,20 @@ public partial class MainPage : ContentPage
         var grid = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
         grid.Add(new VerticalStackLayout
         {
-            Spacing = 3,
+            Spacing = VisualScale.Space8,
             Children =
             {
-                new Label { Text = title, FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = ForegroundColor },
-                new Label { Text = subtitle, FontSize = 12, TextColor = MutedColor }
+                new Label { Text = title, FontSize = VisualScale.Body, FontAttributes = FontAttributes.Bold, TextColor = ForegroundColor },
+                new Label { Text = subtitle, FontSize = VisualScale.Caption, TextColor = MutedColor }
             }
         }, 0, 0);
-        grid.Add(new Label { Text = value, FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = AccentColor, VerticalOptions = LayoutOptions.Center }, 1, 0);
+        grid.Add(new Label { Text = value, FontSize = VisualScale.Body, FontAttributes = FontAttributes.Bold, TextColor = AccentColor, VerticalOptions = LayoutOptions.Center }, 1, 0);
         return new Border
         {
-            Padding = new Thickness(16, 14), StrokeThickness = 0,
-            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 18 },
-            BackgroundColor = CardColor, Content = grid
+            Padding = new Thickness(16), StrokeThickness = 1,
+            Stroke = AccentColor.WithAlpha(0.20f),
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 24 },
+            BackgroundColor = CardColor.WithAlpha(0.92f), Content = grid
         };
     }
 

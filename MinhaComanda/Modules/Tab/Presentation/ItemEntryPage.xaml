@@ -9,16 +9,16 @@
         <ScrollView>
             <VerticalStackLayout Padding="22,20,22,16" Spacing="18">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                    <Button Text="←" Clicked="OnBackClicked" FontSize="32" Padding="0"
+                    <Button Text="←" Clicked="OnBackClicked" FontSize="{StaticResource TypeMetric}" Padding="0"
                             WidthRequest="48" HeightRequest="48" BackgroundColor="Transparent"
                             TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}"
                             SemanticProperties.Description="Voltar e cancelar o cadastro do item." />
                     <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
-                        <Label Text="Novo item" FontSize="22" FontAttributes="Bold"
+                        <Label Text="Novo item" FontSize="{StaticResource TypeSubtitle}" FontAttributes="Bold"
                                TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}"
                                SemanticProperties.HeadingLevel="Level1" />
                         <Label Text="Informe os detalhes antes de escolher quem consumiu."
-                               FontSize="13" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" />
+                               FontSize="{StaticResource TypeSmall}" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" />
                     </VerticalStackLayout>
                 </Grid>
 
@@ -27,13 +27,13 @@
                         StrokeShape="RoundRectangle 20">
                     <VerticalStackLayout Spacing="16">
                         <VerticalStackLayout Spacing="7">
-                            <Label Text="Descrição" FontSize="13" FontAttributes="Bold"
+                            <Label Text="Descrição" FontSize="{StaticResource TypeSmall}" FontAttributes="Bold"
                                    TextColor="{AppThemeBinding Light=#334155, Dark=#CBD5E1}" />
                             <Border Padding="13,2" BackgroundColor="{AppThemeBinding Light=#F8FAFC, Dark=#1B2438}"
                                     Stroke="{AppThemeBinding Light=#E2E8F0, Dark=#303A52}" StrokeThickness="1"
                                     StrokeShape="RoundRectangle 13">
                                 <Entry x:Name="DescriptionEntry" Placeholder="Ex.: Cerveja"
-                                       FontSize="16" ReturnType="Next" Completed="OnDescriptionCompleted"
+                                       FontSize="{StaticResource TypeBodyLarge}" ReturnType="Next" Completed="OnDescriptionCompleted"
                                        ClearButtonVisibility="WhileEditing"
                                        TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}"
                                        PlaceholderColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}"
@@ -43,25 +43,25 @@
 
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                             <VerticalStackLayout Spacing="7">
-                                <Label Text="Preço por unidade" FontSize="13" FontAttributes="Bold"
+                                <Label Text="Preço por unidade" FontSize="{StaticResource TypeSmall}" FontAttributes="Bold"
                                        TextColor="{AppThemeBinding Light=#334155, Dark=#CBD5E1}" />
                                 <Border Padding="13,2" BackgroundColor="{AppThemeBinding Light=#F8FAFC, Dark=#1B2438}"
                                         Stroke="{AppThemeBinding Light=#E2E8F0, Dark=#303A52}" StrokeThickness="1"
                                         StrokeShape="RoundRectangle 13">
                                     <Entry x:Name="PriceEntry" Text="0,00" Keyboard="Numeric"
-                                           FontSize="16" ReturnType="Next" Completed="OnPriceCompleted" Focused="OnPriceFocused"
+                                           FontSize="{StaticResource TypeBodyLarge}" ReturnType="Next" Completed="OnPriceCompleted" Focused="OnPriceFocused"
                                            TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}"
                                            SemanticProperties.Description="Preço de uma unidade, em reais." />
                                 </Border>
                             </VerticalStackLayout>
                             <VerticalStackLayout Grid.Column="1" Spacing="7">
-                                <Label Text="Quantidade" FontSize="13" FontAttributes="Bold"
+                                <Label Text="Quantidade" FontSize="{StaticResource TypeSmall}" FontAttributes="Bold"
                                        TextColor="{AppThemeBinding Light=#334155, Dark=#CBD5E1}" />
                                 <Border Padding="13,2" BackgroundColor="{AppThemeBinding Light=#F8FAFC, Dark=#1B2438}"
                                         Stroke="{AppThemeBinding Light=#E2E8F0, Dark=#303A52}" StrokeThickness="1"
                                         StrokeShape="RoundRectangle 13">
                                     <Entry x:Name="QuantityEntry" Text="1" Keyboard="Numeric"
-                                           FontSize="16" ReturnType="Done" Completed="OnQuantityCompleted"
+                                           FontSize="{StaticResource TypeBodyLarge}" ReturnType="Done" Completed="OnQuantityCompleted"
                                            TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}"
                                            SemanticProperties.Description="Quantidade de unidades." />
                                 </Border>
@@ -71,9 +71,9 @@
                         <Border Padding="13,11" BackgroundColor="{AppThemeBinding Light=#EEF2FF, Dark=#252B49}"
                                 StrokeThickness="0" StrokeShape="RoundRectangle 14">
                             <Label Text="A divisão entre as pessoas será definida na próxima tela."
-                                   FontSize="12" TextColor="{AppThemeBinding Light=#4338CA, Dark=#C7D2FE}" />
+                                   FontSize="{StaticResource TypeCaption}" TextColor="{AppThemeBinding Light=#4338CA, Dark=#C7D2FE}" />
                         </Border>
-                        <Label x:Name="ValidationMessage" IsVisible="False" FontSize="13"
+                        <Label x:Name="ValidationMessage" IsVisible="False" FontSize="{StaticResource TypeSmall}"
                                TextColor="{AppThemeBinding Light=#B45309, Dark=#FBBF24}" />
                     </VerticalStackLayout>
                 </Border>

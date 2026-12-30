@@ -8,11 +8,11 @@
         <ScrollView>
             <VerticalStackLayout Padding="24,28,24,20" Spacing="18">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                    <Button Text="←" Clicked="OnCancelClicked" FontSize="36" WidthRequest="56" HeightRequest="56"
+                    <Button Text="←" Clicked="OnCancelClicked" FontSize="{StaticResource TypeDisplay}" WidthRequest="56" HeightRequest="56"
                             Padding="0" BackgroundColor="Transparent"
                             TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}"
                             SemanticProperties.Description="Voltar" />
-                    <Label x:Name="PageTitle" Grid.Column="1" FontSize="22" FontAttributes="Bold"
+                    <Label x:Name="PageTitle" Grid.Column="1" FontSize="{StaticResource TypeSubtitle}" FontAttributes="Bold"
                            VerticalTextAlignment="Center" SemanticProperties.HeadingLevel="Level1"
                            TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}" />
                 </Grid>
@@ -20,10 +20,10 @@
                         Stroke="{AppThemeBinding Light=#D7DEEA, Dark=#303A52}"
                         BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#151C2E}">
                     <VerticalStackLayout Spacing="12">
-                        <Label x:Name="NoticeLabel" Text="ATENÇÃO" FontSize="12" CharacterSpacing="1"
+                        <Label x:Name="NoticeLabel" Text="ATENÇÃO" FontSize="{StaticResource TypeCaption}" CharacterSpacing="1"
                                FontAttributes="Bold" IsVisible="False"
                                TextColor="{AppThemeBinding Light=#4338CA, Dark=#A5B4FC}" />
-                        <Label x:Name="MessageLabel" FontSize="16" LineBreakMode="WordWrap"
+                        <Label x:Name="MessageLabel" FontSize="{StaticResource TypeBodyLarge}" LineBreakMode="WordWrap"
                                TextColor="{AppThemeBinding Light=#475569, Dark=#CBD5E1}" />
                     </VerticalStackLayout>
                 </Border>
