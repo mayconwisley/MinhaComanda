@@ -18,7 +18,7 @@
         </Grid>
         <ScrollView Grid.Row="1">
             <VerticalStackLayout Padding="20,20,20,32" Spacing="18">
-                <Label Text="Minha Comanda · Desenvolvido por Maycon Wisley · Versão 1.0.0"
+                <Label Text="Minha Comanda · Desenvolvido por Maycon Wisley · Versão 1.1.0"
                        FontSize="{StaticResource TypeSmall}" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" />
                 <Label Text="1. Dados tratados" FontSize="{StaticResource TypeAction}" FontAttributes="Bold"
                        TextColor="{AppThemeBinding Light=#172033, Dark=#F1F5F9}"
@@ -68,7 +68,7 @@
                 <Label Text="Desenvolvedor: Maycon Wisley. Para dúvidas sobre esta política ou privacidade, use o e-mail de contato informado na página do Minha Comanda no Google Play. Esta política será atualizada quando o funcionamento do app ou as práticas de dados mudarem."
                        FontSize="{StaticResource TypeBody}" LineHeight="1.25"
                        TextColor="{AppThemeBinding Light=#334155, Dark=#CBD5E1}" />
-                <Label Text="Esta política descreve a versão 1.0.0 do aplicativo."
+                <Label Text="Esta política descreve a versão 1.1.0 do aplicativo."
                        FontSize="{StaticResource TypeCaption}" TextColor="{AppThemeBinding Light=#64748B, Dark=#9AA8BF}" />
             </VerticalStackLayout>
         </ScrollView>
